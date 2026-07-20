@@ -1,0 +1,528 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#55bfe8">
+  <meta name="description" content="6歳のハルキが作ったゲームや作品を公開するサイトです。">
+  <title>Haruki.ai</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: ui-rounded, "Hiragino Maru Gothic ProN", "Hiragino Kaku Gothic ProN", system-ui, -apple-system, sans-serif;
+      --ink: #17304f;
+      --blue: #1779bd;
+      --sky: #bdeeff;
+      --cream: #fff8df;
+      --yellow: #ffd84d;
+      --orange: #ff8c42;
+      --green: #52b862;
+      --paper: #fffdf5;
+    }
+
+    * { box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      min-width: 320px;
+      min-height: 100vh;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 12% 8%, rgba(255,255,255,.9) 0 22px, transparent 23px),
+        radial-gradient(circle at 84% 14%, rgba(255,255,255,.75) 0 36px, transparent 37px),
+        linear-gradient(180deg, var(--sky) 0 440px, #d8f3b7 441px, #f4d28d 100%);
+    }
+
+    a { color: inherit; }
+
+    .site-header,
+    main,
+    footer {
+      width: min(1080px, calc(100% - 32px));
+      margin-inline: auto;
+    }
+
+    .site-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      padding: max(24px, env(safe-area-inset-top)) 0 20px;
+    }
+
+    .logo {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--ink);
+      font-size: clamp(1.25rem, 3vw, 1.65rem);
+      font-weight: 950;
+      letter-spacing: .02em;
+      text-decoration: none;
+    }
+
+    .logo-mark {
+      display: grid;
+      width: 43px;
+      height: 43px;
+      place-items: center;
+      border: 3px solid var(--ink);
+      border-radius: 13px 13px 17px 17px;
+      background: var(--yellow);
+      box-shadow: 3px 4px 0 var(--ink);
+      font-size: 23px;
+      transform: rotate(-3deg);
+    }
+
+    .about-link {
+      padding: 9px 14px;
+      border: 2px solid rgba(23,48,79,.22);
+      border-radius: 999px;
+      background: rgba(255,255,255,.62);
+      font-size: .9rem;
+      font-weight: 850;
+      text-decoration: none;
+    }
+
+    .hero {
+      position: relative;
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(260px, .85fr);
+      align-items: center;
+      gap: clamp(24px, 6vw, 72px);
+      min-height: 345px;
+      padding: 34px clamp(24px, 5vw, 58px);
+      overflow: hidden;
+      border: 3px solid rgba(23,48,79,.18);
+      border-radius: 36px;
+      background: rgba(255,253,245,.83);
+      box-shadow: 0 18px 0 rgba(23,48,79,.1), 0 24px 45px rgba(23,48,79,.12);
+    }
+
+    .eyebrow {
+      display: inline-block;
+      margin: 0 0 10px;
+      padding: 6px 11px;
+      border-radius: 9px;
+      background: var(--yellow);
+      color: #603e00;
+      font-size: .78rem;
+      font-weight: 900;
+      letter-spacing: .08em;
+      transform: rotate(-1deg);
+    }
+
+    h1 {
+      margin: 0;
+      color: var(--blue);
+      font-size: clamp(3.35rem, 9vw, 6.8rem);
+      font-weight: 950;
+      letter-spacing: -.07em;
+      line-height: .88;
+      text-shadow: 3px 4px 0 #fff, 6px 7px 0 rgba(23,48,79,.12);
+    }
+
+    .subtitle {
+      max-width: 620px;
+      margin: 22px 0 0;
+      font-size: clamp(1rem, 2.4vw, 1.25rem);
+      font-weight: 750;
+      line-height: 1.65;
+    }
+
+    .desk-scene {
+      position: relative;
+      min-height: 240px;
+      border-radius: 48% 52% 42% 58%;
+      background: #8fd46e;
+    }
+
+    .sun {
+      position: absolute;
+      top: -15px;
+      right: 25px;
+      width: 78px;
+      height: 78px;
+      border: 6px solid #fff7bf;
+      border-radius: 50%;
+      background: var(--yellow);
+      box-shadow: 0 0 0 14px rgba(255,216,77,.25);
+    }
+
+    .notebook {
+      position: absolute;
+      left: 12%;
+      bottom: 26px;
+      width: 72%;
+      height: 155px;
+      border: 4px solid var(--ink);
+      border-radius: 14px 22px 18px 13px;
+      background:
+        repeating-linear-gradient(0deg, transparent 0 25px, #b9dcf0 26px 27px),
+        var(--paper);
+      box-shadow: 10px 12px 0 rgba(23,48,79,.2);
+      transform: rotate(4deg);
+    }
+
+    .notebook::before {
+      content: "GAME!";
+      position: absolute;
+      top: 29px;
+      left: 18%;
+      color: #e94d3d;
+      font-size: clamp(1.5rem, 4vw, 2.4rem);
+      font-weight: 950;
+      transform: rotate(-5deg);
+    }
+
+    .notebook::after {
+      content: "★  →  ?";
+      position: absolute;
+      right: 14%;
+      bottom: 22px;
+      color: var(--blue);
+      font-size: 1.5rem;
+      font-weight: 900;
+    }
+
+    .pencil {
+      position: absolute;
+      right: 5%;
+      bottom: 42px;
+      width: 125px;
+      height: 18px;
+      border: 3px solid var(--ink);
+      border-radius: 8px;
+      background: var(--orange);
+      transform: rotate(-38deg);
+    }
+
+    .pencil::after {
+      content: "";
+      position: absolute;
+      right: -18px;
+      top: -3px;
+      border-block: 9px solid transparent;
+      border-left: 18px solid var(--ink);
+    }
+
+    .works {
+      padding: 76px 0 42px;
+    }
+
+    .section-heading {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: clamp(1.8rem, 5vw, 2.8rem);
+      font-weight: 950;
+      letter-spacing: -.035em;
+    }
+
+    .section-note {
+      margin: 0 0 5px;
+      color: #52667b;
+      font-size: .9rem;
+      font-weight: 700;
+    }
+
+    .game-card {
+      display: grid;
+      grid-template-columns: minmax(280px, .92fr) minmax(0, 1.08fr);
+      overflow: hidden;
+      border: 3px solid var(--ink);
+      border-radius: 28px;
+      background: var(--paper);
+      box-shadow: 9px 10px 0 var(--ink);
+    }
+
+    .game-art {
+      position: relative;
+      min-height: 305px;
+      overflow: hidden;
+      background: linear-gradient(#66caff 0 62%, #71ca59 62% 73%, #9e6439 73%);
+    }
+
+    .game-art::before {
+      content: "";
+      position: absolute;
+      top: 34px;
+      right: 36px;
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      background: #fff49b;
+      box-shadow: 0 0 0 10px rgba(255,244,155,.28);
+    }
+
+    .cloud {
+      position: absolute;
+      top: 68px;
+      left: 13%;
+      width: 110px;
+      height: 35px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.9);
+    }
+
+    .cloud::before,
+    .cloud::after {
+      content: "";
+      position: absolute;
+      bottom: 0;
+      border-radius: 50%;
+      background: inherit;
+    }
+
+    .cloud::before { left: 18px; width: 48px; height: 48px; }
+    .cloud::after { right: 15px; width: 38px; height: 38px; }
+
+    .hero-character {
+      position: absolute;
+      left: 47%;
+      bottom: 70px;
+      width: 76px;
+      height: 105px;
+      transform: translateX(-50%) rotate(-5deg);
+    }
+
+    .hero-character .head {
+      position: absolute;
+      top: 10px;
+      left: 12px;
+      width: 51px;
+      height: 44px;
+      border: 4px solid var(--ink);
+      border-radius: 45% 46% 44% 48%;
+      background: #f2b67d;
+    }
+
+    .hero-character .hat {
+      position: absolute;
+      z-index: 2;
+      top: 0;
+      left: 7px;
+      width: 57px;
+      height: 22px;
+      border: 4px solid var(--ink);
+      border-radius: 999px 999px 8px 8px;
+      background: #e93932;
+    }
+
+    .hero-character .hat::after {
+      content: "";
+      position: absolute;
+      right: -17px;
+      bottom: -4px;
+      width: 27px;
+      height: 9px;
+      border: 4px solid var(--ink);
+      border-radius: 3px 8px 8px 3px;
+      background: #e93932;
+    }
+
+    .hero-character .body {
+      position: absolute;
+      top: 49px;
+      left: 12px;
+      width: 53px;
+      height: 48px;
+      border: 4px solid var(--ink);
+      border-radius: 13px;
+      background: linear-gradient(#f04b3f 0 45%, #2676d4 45%);
+    }
+
+    .hero-character .legs {
+      position: absolute;
+      bottom: 0;
+      left: 8px;
+      width: 65px;
+      height: 18px;
+      border-bottom: 9px solid #34241e;
+      border-radius: 0 0 8px 8px;
+      transform: skew(-18deg);
+    }
+
+    .coin {
+      position: absolute;
+      bottom: 140px;
+      width: 30px;
+      height: 30px;
+      border: 4px solid #8e5a00;
+      border-radius: 50%;
+      background: var(--yellow);
+      box-shadow: inset 0 0 0 4px #ffef8a;
+    }
+
+    .coin.one { left: 20%; }
+    .coin.two { right: 20%; bottom: 175px; }
+
+    .card-copy {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: center;
+      padding: clamp(27px, 5vw, 52px);
+    }
+
+    .tag {
+      display: inline-block;
+      margin-bottom: 12px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: #dff3d4;
+      color: #256c34;
+      font-size: .78rem;
+      font-weight: 900;
+    }
+
+    h3 {
+      margin: 0;
+      font-size: clamp(1.75rem, 4vw, 2.65rem);
+      font-weight: 950;
+      line-height: 1.15;
+    }
+
+    .game-description {
+      margin: 15px 0 24px;
+      color: #455c73;
+      font-weight: 700;
+      line-height: 1.75;
+    }
+
+    .play-button {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 52px;
+      padding: 13px 24px;
+      border: 3px solid var(--ink);
+      border-radius: 999px;
+      background: var(--yellow);
+      color: var(--ink);
+      font-size: 1.05rem;
+      font-weight: 950;
+      text-decoration: none;
+      box-shadow: 4px 5px 0 var(--ink);
+      transition: transform .15s ease, box-shadow .15s ease;
+    }
+
+    .play-button:hover,
+    .play-button:focus-visible {
+      transform: translate(-1px, -2px) rotate(-1deg);
+      box-shadow: 6px 8px 0 var(--ink);
+      outline: 4px solid rgba(23,121,189,.25);
+      outline-offset: 3px;
+    }
+
+    .play-button:active {
+      transform: translate(3px, 3px);
+      box-shadow: 1px 2px 0 var(--ink);
+    }
+
+    footer {
+      padding: 32px 0 max(38px, env(safe-area-inset-bottom));
+      text-align: center;
+      font-size: .88rem;
+      font-weight: 750;
+    }
+
+    @media (max-width: 720px) {
+      body {
+        background: linear-gradient(180deg, var(--sky) 0 390px, #d8f3b7 391px, #f4d28d 100%);
+      }
+
+      .site-header { padding-top: max(18px, env(safe-area-inset-top)); }
+      .about-link { display: none; }
+
+      .hero {
+        grid-template-columns: 1fr;
+        min-height: auto;
+        padding: 28px 23px 18px;
+        border-radius: 27px;
+      }
+
+      h1 { font-size: clamp(3.4rem, 18vw, 5.2rem); }
+      .subtitle { margin-top: 16px; }
+      .desk-scene { min-height: 178px; }
+      .notebook { height: 125px; bottom: 15px; }
+      .pencil { bottom: 24px; }
+      .works { padding-top: 58px; }
+      .section-heading { align-items: start; flex-direction: column; gap: 4px; }
+      .game-card { grid-template-columns: 1fr; border-radius: 23px; box-shadow: 6px 7px 0 var(--ink); }
+      .game-art { min-height: 245px; }
+      .card-copy { padding: 28px 23px 31px; }
+      .play-button { width: 100%; justify-content: center; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .play-button { transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <a class="logo" href="./" aria-label="Haruki.ai トップページ">
+      <span class="logo-mark" aria-hidden="true">H</span>
+      <span>Haruki.ai</span>
+    </a>
+    <a class="about-link" href="#works">作品をみる ↓</a>
+  </header>
+
+  <main>
+    <section class="hero" aria-labelledby="site-title">
+      <div>
+        <p class="eyebrow">HARUKI'S SUMMER WORKSHOP</p>
+        <h1 id="site-title">Haruki.ai</h1>
+        <p class="subtitle">Games and creations made by 6-year-old Haruki.</p>
+      </div>
+      <div class="desk-scene" aria-hidden="true">
+        <span class="sun"></span>
+        <span class="notebook"></span>
+        <span class="pencil"></span>
+      </div>
+    </section>
+
+    <section id="works" class="works" aria-labelledby="works-title">
+      <div class="section-heading">
+        <h2 id="works-title">Haruki's Works</h2>
+        <p class="section-note">あそびたい作品をえらんでね！</p>
+      </div>
+
+      <article class="game-card">
+        <div class="game-art" aria-hidden="true">
+          <span class="cloud"></span>
+          <span class="coin one"></span>
+          <span class="coin two"></span>
+          <span class="hero-character">
+            <span class="hat"></span>
+            <span class="head"></span>
+            <span class="body"></span>
+            <span class="legs"></span>
+          </span>
+        </div>
+        <div class="card-copy">
+          <span class="tag">ACTION GAME</span>
+          <h3>赤帽子ヒーローの大冒険</h3>
+          <p class="game-description">敵を踏んで、アイテムを集めて、どこまでも進もう！ スマホの画面ボタンでも、パソコンのキーボードでも遊べます。</p>
+          <a class="play-button" href="games/red-hat-hero/">
+            <span aria-hidden="true">▶</span>
+            Play
+          </a>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <footer>Made with curiosity by Haruki.</footer>
+</body>
+</html>

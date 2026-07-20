@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>赤帽子ヒーローの大冒険</title>
   <style>
     :root {
@@ -36,6 +36,34 @@
       user-select: none;
     }
 
+    .home-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 38px;
+      padding: 7px 11px;
+      border: 2px solid rgba(255,255,255,.42);
+      border-radius: 999px;
+      background: rgba(5, 12, 29, .82);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 900;
+      text-decoration: none;
+      box-shadow: 0 4px 0 rgba(0,0,0,.22);
+    }
+
+    .home-link::before {
+      content: "←";
+    }
+
+    .home-link:focus-visible,
+    .music-button:focus-visible,
+    .start-button:focus-visible,
+    .touch-button:focus-visible {
+      outline: 3px solid #ffe25a;
+      outline-offset: 2px;
+    }
+
     .topbar {
       display: flex;
       justify-content: space-between;
@@ -51,6 +79,7 @@
     }
 
     .title {
+      flex: 1;
       letter-spacing: .04em;
       color: #fff;
       text-shadow: 0 2px 0 #000;
@@ -279,8 +308,15 @@
         margin-bottom: 4px;
         padding: 5px 8px;
       }
+      .home-link {
+        min-height: 34px;
+        padding: 5px 8px;
+        font-size: 0;
+      }
+      .home-link::before {
+        font-size: 17px;
+      }
       .title {
-        max-width: 58vw;
         font-size: clamp(13px, 3.6vw, 18px);
         line-height: 1.15;
       }
@@ -296,11 +332,13 @@
       .mobile-hint { display: block; }
     }
 
-    @media (pointer: coarse) and (orientation: landscape) {
+    @media (orientation: landscape) and (max-height: 600px) {
       body { align-items: center; }
-      .game-shell { width: min(100vw, calc((100svh - 50px) * 16 / 9)); }
+      .game-shell { width: min(100vw, calc((100vh - 62px) * 16 / 9)); }
+      .game-shell { width: min(100vw, calc((100svh - 62px) * 16 / 9)); }
       .mobile-hint { display: none; }
       .topbar { min-height: 38px; }
+      .canvas-wrap { max-height: calc(100svh - 52px); }
     }
 
     @media (pointer: coarse) and (orientation: portrait) {
@@ -318,6 +356,7 @@
 <body>
   <main class="game-shell">
     <div class="topbar">
+      <a class="home-link" href="../../" aria-label="Haruki.aiのトップページへ戻る">Haruki.ai</a>
       <div class="title">赤帽子ヒーローの大冒険</div>
       <div class="controls">
         <span class="keyboard-help">
@@ -1165,7 +1204,18 @@
 
   function roundedRect(x, y, w, h, r) {
     ctx.beginPath();
-    ctx.roundRect(x, y, w, h, r);
+    if (typeof ctx.roundRect === "function") {
+      ctx.roundRect(x, y, w, h, r);
+      return;
+    }
+
+    const radius = Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2);
+    ctx.moveTo(x + radius, y);
+    ctx.arcTo(x + w, y, x + w, y + h, radius);
+    ctx.arcTo(x + w, y + h, x, y + h, radius);
+    ctx.arcTo(x, y + h, x, y, radius);
+    ctx.arcTo(x, y, x + w, y, radius);
+    ctx.closePath();
   }
 
   function drawBackground() {
@@ -1463,7 +1513,10 @@
     ctx.font = "950 56px system-ui, sans-serif";
     ctx.fillText("いったん停止", W / 2, H / 2 - 12);
     ctx.font = "800 22px system-ui, sans-serif";
-    ctx.fillText("Pキーでゲームに戻る", W / 2, H / 2 + 34);
+    const resumeText = matchMedia("(pointer: coarse)").matches
+      ? "右上のボタンでゲームに戻る"
+      : "Pキーでゲームに戻る";
+    ctx.fillText(resumeText, W / 2, H / 2 + 34);
   }
 
   function draw() {
@@ -1587,6 +1640,13 @@
       button.classList.remove("pressed");
     }
     if (gameState === "playing") gameState = "paused";
+  });
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden && gameState === "playing") {
+      keys.clear();
+      gameState = "paused";
+    }
   });
 
   startButton.addEventListener("click", startGame);
