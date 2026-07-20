@@ -1,0 +1,1604 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>赤帽子ヒーローの大冒険</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      min-height: 100svh;
+      overscroll-behavior: none;
+      touch-action: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 50% 20%, #203767 0%, #101a33 45%, #070b16 100%);
+    }
+
+    .game-shell {
+      width: min(100vw, 1100px);
+      padding: max(6px, env(safe-area-inset-top))
+               max(6px, env(safe-area-inset-right))
+               max(6px, env(safe-area-inset-bottom))
+               max(6px, env(safe-area-inset-left));
+      user-select: none;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 8px;
+      padding: 8px 12px;
+      border: 2px solid rgba(255,255,255,.2);
+      border-radius: 14px;
+      background: rgba(5, 12, 29, .82);
+      box-shadow: 0 10px 30px rgba(0,0,0,.25);
+      font-weight: 800;
+    }
+
+    .title {
+      letter-spacing: .04em;
+      color: #fff;
+      text-shadow: 0 2px 0 #000;
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+      gap: 8px;
+      color: #d9e8ff;
+      font-size: 14px;
+      text-align: right;
+    }
+
+    .music-button {
+      padding: 7px 12px;
+      border: 1px solid rgba(255,255,255,.48);
+      border-radius: 999px;
+      background: rgba(255,255,255,.12);
+      color: #fff;
+      font: inherit;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 3px 0 rgba(0,0,0,.28);
+    }
+
+    .music-button:hover {
+      background: rgba(255,255,255,.22);
+    }
+
+    .music-button:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 rgba(0,0,0,.28);
+    }
+
+    .canvas-wrap {
+      position: relative;
+      overflow: hidden;
+      border: 4px solid rgba(255,255,255,.88);
+      border-radius: 18px;
+      background: #70c5ff;
+      box-shadow: 0 18px 55px rgba(0,0,0,.45);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      aspect-ratio: 16 / 9;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      touch-action: none;
+    }
+
+    .touch-controls {
+      position: absolute;
+      inset: 0;
+      z-index: 8;
+      display: none;
+      pointer-events: none;
+    }
+
+    .touch-group {
+      position: absolute;
+      bottom: max(10px, env(safe-area-inset-bottom));
+      display: flex;
+      align-items: flex-end;
+      gap: 10px;
+      pointer-events: auto;
+    }
+
+    .touch-group.left {
+      left: max(12px, env(safe-area-inset-left));
+    }
+
+    .touch-group.right {
+      right: max(12px, env(safe-area-inset-right));
+    }
+
+    .touch-button {
+      width: clamp(58px, 14vw, 82px);
+      height: clamp(58px, 14vw, 82px);
+      border: 2px solid rgba(255,255,255,.85);
+      border-radius: 50%;
+      background: rgba(8,17,39,.62);
+      color: #fff;
+      font-size: clamp(25px, 7vw, 38px);
+      font-weight: 950;
+      line-height: 1;
+      cursor: pointer;
+      touch-action: none;
+      box-shadow: 0 5px 0 rgba(0,0,0,.35), inset 0 2px 0 rgba(255,255,255,.2);
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+    }
+
+    .touch-button.action {
+      width: clamp(66px, 16vw, 92px);
+      height: clamp(66px, 16vw, 92px);
+    }
+
+    .touch-button.dash {
+      width: clamp(52px, 12vw, 70px);
+      height: clamp(52px, 12vw, 70px);
+      font-size: clamp(18px, 4vw, 24px);
+      background: rgba(225,91,26,.7);
+    }
+
+    .touch-button.pause {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      width: 45px;
+      height: 45px;
+      border-radius: 14px;
+      font-size: 21px;
+      pointer-events: auto;
+    }
+
+    .touch-button.pressed,
+    .touch-button:active {
+      transform: translateY(4px) scale(.96);
+      background: rgba(255,219,74,.82);
+      color: #2a1700;
+      box-shadow: 0 1px 0 rgba(0,0,0,.35), inset 0 2px 0 rgba(255,255,255,.25);
+    }
+
+    .mobile-hint {
+      display: none;
+      padding: 5px 10px;
+      color: #dcecff;
+      font-size: 12px;
+      font-weight: 800;
+      text-align: center;
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 10;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background: linear-gradient(rgba(8,18,42,.22), rgba(5,9,22,.72));
+      transition: opacity .2s ease;
+    }
+
+    .overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .panel {
+      max-width: 650px;
+      padding: 26px 30px;
+      border: 3px solid rgba(255,255,255,.92);
+      border-radius: 22px;
+      background: rgba(8, 17, 39, .9);
+      box-shadow: 0 18px 60px rgba(0,0,0,.45);
+      text-align: center;
+    }
+
+    .panel h1 {
+      margin: 0 0 10px;
+      color: #ffe25a;
+      font-size: clamp(28px, 5vw, 54px);
+      line-height: 1.05;
+      text-shadow: 0 4px 0 #9f391b, 0 7px 0 #000;
+    }
+
+    .panel p {
+      margin: 8px 0;
+      color: #eef6ff;
+      font-weight: 700;
+      line-height: 1.65;
+    }
+
+    .start-button {
+      margin-top: 16px;
+      padding: 14px 30px;
+      border: 0;
+      border-radius: 999px;
+      background: linear-gradient(#ffe96f, #ffad24);
+      color: #4a1c00;
+      font-size: 20px;
+      font-weight: 950;
+      cursor: pointer;
+      box-shadow: 0 6px 0 #a5410c, 0 10px 22px rgba(0,0,0,.35);
+    }
+
+    .start-button:active {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #a5410c, 0 5px 12px rgba(0,0,0,.35);
+    }
+
+    .item-guide {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px 14px;
+      margin-top: 13px;
+      font-size: 13px;
+      color: #d8e7ff;
+    }
+
+    kbd {
+      padding: 2px 7px;
+      border: 1px solid #9cb6da;
+      border-bottom-width: 3px;
+      border-radius: 6px;
+      background: #eff7ff;
+      color: #16213b;
+      font-weight: 900;
+    }
+
+    @media (pointer: coarse), (max-width: 900px) {
+      .touch-controls { display: block; }
+      .keyboard-help { display: none; }
+      .controls { display: flex; }
+      .music-button { padding: 6px 10px; font-size: 12px; }
+      .game-shell { padding: 4px; }
+      .topbar {
+        min-height: 42px;
+        margin-bottom: 4px;
+        padding: 5px 8px;
+      }
+      .title {
+        max-width: 58vw;
+        font-size: clamp(13px, 3.6vw, 18px);
+        line-height: 1.15;
+      }
+      .panel {
+        max-height: 92%;
+        overflow: auto;
+        padding: 14px 16px;
+      }
+      .panel h1 { font-size: clamp(25px, 7vw, 42px); }
+      .panel p { font-size: clamp(12px, 3.2vw, 16px); line-height: 1.45; }
+      .start-button { margin-top: 9px; padding: 11px 24px; font-size: 18px; }
+      .item-guide { gap: 4px 9px; margin-top: 8px; font-size: 11px; }
+      .mobile-hint { display: block; }
+    }
+
+    @media (pointer: coarse) and (orientation: landscape) {
+      body { align-items: center; }
+      .game-shell { width: min(100vw, calc((100svh - 50px) * 16 / 9)); }
+      .mobile-hint { display: none; }
+      .topbar { min-height: 38px; }
+    }
+
+    @media (pointer: coarse) and (orientation: portrait) {
+      .touch-button {
+        width: clamp(54px, 15vw, 70px);
+        height: clamp(54px, 15vw, 70px);
+      }
+      .touch-button.action {
+        width: clamp(62px, 17vw, 78px);
+        height: clamp(62px, 17vw, 78px);
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="game-shell">
+    <div class="topbar">
+      <div class="title">赤帽子ヒーローの大冒険</div>
+      <div class="controls">
+        <span class="keyboard-help">
+          移動 <kbd>←</kbd><kbd>→</kbd> / <kbd>A</kbd><kbd>D</kbd>　
+          ジャンプ <kbd>Space</kbd>　ダッシュ <kbd>Shift</kbd>　停止 <kbd>P</kbd>
+        </span>
+        <button id="musicButton" class="music-button" type="button" aria-pressed="true">
+          🔊 BGM ON
+        </button>
+      </div>
+    </div>
+
+    <div class="canvas-wrap">
+      <canvas id="game" width="960" height="540" aria-label="横スクロールアクションゲーム"></canvas>
+
+      <div id="overlay" class="overlay">
+        <div class="panel">
+          <h1 id="overlayTitle">赤帽子ヒーローの大冒険</h1>
+          <p id="overlayText">
+            敵を踏んで倒し、アイテムを集めて、どこまでも進もう！<br>
+            緑の甲羅モンスターは、1回踏むと甲羅になり、もう1回触るとビューンと飛ぶぞ。
+          </p>
+          <button id="startButton" class="start-button">ゲームスタート！</button>
+          <div class="item-guide">
+            <span>🪙 コイン：得点</span>
+            <span>❤️ ハート：回復</span>
+            <span>⭐ 星：無敵</span>
+            <span>🥾 ブーツ：高速化</span>
+            <span>🪶 羽：大ジャンプ</span>
+            <span>🎁 宝箱：ランダム</span>
+            <span>🌈 虹箱：超レア</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="touchControls" class="touch-controls" aria-label="スマートフォン用操作ボタン">
+        <button class="touch-button pause" type="button" data-action="pause" aria-label="一時停止">⏸</button>
+
+        <div class="touch-group left">
+          <button class="touch-button" type="button" data-key="ArrowLeft" aria-label="左へ移動">◀</button>
+          <button class="touch-button" type="button" data-key="ArrowRight" aria-label="右へ移動">▶</button>
+        </div>
+
+        <div class="touch-group right">
+          <button class="touch-button dash" type="button" data-key="ShiftLeft" aria-label="ダッシュ">DASH</button>
+          <button class="touch-button action" type="button" data-key="Space" aria-label="ジャンプ">⬆</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="mobile-hint">スマホは横向きにすると、もっと遊びやすいよ！</div>
+  </main>
+
+<script>
+(() => {
+  "use strict";
+
+  const canvas = document.getElementById("game");
+  const ctx = canvas.getContext("2d");
+  const overlay = document.getElementById("overlay");
+  const overlayTitle = document.getElementById("overlayTitle");
+  const overlayText = document.getElementById("overlayText");
+  const startButton = document.getElementById("startButton");
+  const musicButton = document.getElementById("musicButton");
+  const touchControls = document.getElementById("touchControls");
+
+  const W = canvas.width;
+  const H = canvas.height;
+  const GRAVITY = 1900;
+  const GROUND_Y = 455;
+
+  const keys = new Set();
+  let audioCtx = null;
+
+  // オリジナルBGM用。元曲の音源やメロディは使用していません。
+  let musicEnabled = true;
+  let musicStarted = false;
+  let musicGain = null;
+  let musicTimer = null;
+  let musicStep = 0;
+  let musicNextTime = 0;
+
+  let gameState = "title";
+  let lastTime = 0;
+  let elapsed = 0;
+  let score = 0;
+  let distance = 0;
+  let enemySpawnTimer = 0;
+  let itemSpawnTimer = 0;
+  let cameraX = 0;
+  let shake = 0;
+  let message = "";
+  let messageTimer = 0;
+  let particles = [];
+  let enemies = [];
+  let items = [];
+  let platforms = [];
+  let clouds = [];
+  let hills = [];
+
+  const player = {
+    x: 170,
+    y: GROUND_Y - 58,
+    w: 42,
+    h: 58,
+    vx: 0,
+    vy: 0,
+    facing: 1,
+    onGround: false,
+    coyote: 0,
+    jumpBuffer: 0,
+    lives: 5,
+    maxLives: 5,
+    invincible: 0,
+    starTime: 0,
+    speedTime: 0,
+    jumpTime: 0,
+    hurtLock: 0
+  };
+
+  function rand(min, max) {
+    return Math.random() * (max - min) + min;
+  }
+
+  function clamp(v, min, max) {
+    return Math.max(min, Math.min(max, v));
+  }
+
+  function rectsOverlap(a, b) {
+    return a.x < b.x + b.w &&
+           a.x + a.w > b.x &&
+           a.y < b.y + b.h &&
+           a.y + a.h > b.y;
+  }
+
+  function beep(freq = 440, duration = 0.08, type = "square", volume = 0.045, slide = 0) {
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      if (slide) osc.frequency.linearRampToValueAtTime(freq + slide, audioCtx.currentTime + duration);
+      gain.gain.setValueAtTime(volume, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + duration);
+    } catch (_) {}
+  }
+
+  function midiToHz(note) {
+    return 440 * Math.pow(2, (note - 69) / 12);
+  }
+
+  function ensureAudio() {
+    if (!audioCtx) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+
+    if (!musicGain) {
+      musicGain = audioCtx.createGain();
+      musicGain.gain.setValueAtTime(musicEnabled ? 0.24 : 0.0001, audioCtx.currentTime);
+      musicGain.connect(audioCtx.destination);
+    }
+
+    if (audioCtx.state === "suspended") audioCtx.resume();
+  }
+
+  function playMusicTone(note, when, duration, type = "triangle", volume = 0.06, octaveDetune = 0) {
+    if (!musicGain || note == null) return;
+
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    const filter = audioCtx.createBiquadFilter();
+
+    osc.type = type;
+    osc.frequency.setValueAtTime(midiToHz(note) * Math.pow(2, octaveDetune), when);
+
+    filter.type = "lowpass";
+    filter.frequency.setValueAtTime(type === "sawtooth" ? 1800 : 3200, when);
+    filter.Q.setValueAtTime(1.2, when);
+
+    gain.gain.setValueAtTime(0.0001, when);
+    gain.gain.exponentialRampToValueAtTime(Math.max(0.001, volume), when + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001, when + duration);
+
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(musicGain);
+    osc.start(when);
+    osc.stop(when + duration + 0.03);
+  }
+
+  function playKick(when) {
+    if (!musicGain) return;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(145, when);
+    osc.frequency.exponentialRampToValueAtTime(48, when + 0.13);
+
+    gain.gain.setValueAtTime(0.22, when);
+    gain.gain.exponentialRampToValueAtTime(0.0001, when + 0.16);
+
+    osc.connect(gain);
+    gain.connect(musicGain);
+    osc.start(when);
+    osc.stop(when + 0.18);
+  }
+
+  function playSnare(when) {
+    if (!musicGain) return;
+    const duration = 0.12;
+    const buffer = audioCtx.createBuffer(1, Math.floor(audioCtx.sampleRate * duration), audioCtx.sampleRate);
+    const data = buffer.getChannelData(0);
+
+    for (let i = 0; i < data.length; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / data.length, 2);
+    }
+
+    const noise = audioCtx.createBufferSource();
+    const filter = audioCtx.createBiquadFilter();
+    const gain = audioCtx.createGain();
+
+    noise.buffer = buffer;
+    filter.type = "highpass";
+    filter.frequency.setValueAtTime(1100, when);
+    gain.gain.setValueAtTime(0.085, when);
+    gain.gain.exponentialRampToValueAtTime(0.0001, when + duration);
+
+    noise.connect(filter);
+    filter.connect(gain);
+    gain.connect(musicGain);
+    noise.start(when);
+  }
+
+  function playHat(when, accent = false) {
+    if (!musicGain) return;
+    const duration = 0.035;
+    const buffer = audioCtx.createBuffer(1, Math.floor(audioCtx.sampleRate * duration), audioCtx.sampleRate);
+    const data = buffer.getChannelData(0);
+
+    for (let i = 0; i < data.length; i++) {
+      data[i] = Math.random() * 2 - 1;
+    }
+
+    const noise = audioCtx.createBufferSource();
+    const filter = audioCtx.createBiquadFilter();
+    const gain = audioCtx.createGain();
+
+    noise.buffer = buffer;
+    filter.type = "highpass";
+    filter.frequency.setValueAtTime(6200, when);
+    gain.gain.setValueAtTime(accent ? 0.032 : 0.018, when);
+    gain.gain.exponentialRampToValueAtTime(0.0001, when + duration);
+
+    noise.connect(filter);
+    filter.connect(gain);
+    gain.connect(musicGain);
+    noise.start(when);
+  }
+
+  function scheduleMusicStep(step, when) {
+    // 128 BPM / 16分音符。明るいゲーム向けEDMとして独自に作ったループ。
+    const chordIndex = Math.floor(step / 16) % 4;
+
+    // Em → C → G → D（各1小節）
+    const bassRoots = [40, 36, 43, 38];
+    const chords = [
+      [52, 55, 59],
+      [48, 52, 55],
+      [55, 59, 62],
+      [50, 54, 57]
+    ];
+
+    // オリジナルの短いメロディ。nullは休符。
+    const melody = [
+      71, null, 74, 76, 74, null, 71, 69,
+      67, null, 69, 71, 74, 71, 69, null,
+      67, null, 71, 74, 79, null, 76, 74,
+      71, 69, 67, null, 69, 71, 74, null,
+      76, null, 79, 81, 79, 76, 74, null,
+      71, null, 74, 76, 74, 71, 69, null,
+      67, 71, 74, null, 79, 76, 74, 71,
+      69, null, 67, 69, 71, 74, 71, null
+    ];
+
+    const localStep = step % 64;
+    const beat16 = step % 16;
+
+    // 4つ打ちキック、2拍目・4拍目にスネア
+    if (beat16 % 4 === 0) playKick(when);
+    if (beat16 === 4 || beat16 === 12) playSnare(when);
+    if (beat16 % 2 === 0) playHat(when, beat16 % 4 === 2);
+
+    // ベース
+    if (beat16 % 4 === 0 || beat16 === 10) {
+      playMusicTone(bassRoots[chordIndex], when, 0.19, "square", 0.043);
+    }
+
+    // コードの裏打ち
+    if (beat16 === 2 || beat16 === 6 || beat16 === 10 || beat16 === 14) {
+      for (const note of chords[chordIndex]) {
+        playMusicTone(note, when, 0.12, "sawtooth", 0.018);
+      }
+    }
+
+    // アルペジオ
+    if (beat16 % 2 === 1) {
+      const chord = chords[chordIndex];
+      const note = chord[(beat16 >> 1) % chord.length] + 12;
+      playMusicTone(note, when, 0.085, "triangle", 0.026);
+    }
+
+    // リードメロディ
+    const lead = melody[localStep];
+    if (lead != null && beat16 % 2 === 0) {
+      playMusicTone(lead, when, 0.105, "square", 0.023);
+      playMusicTone(lead, when, 0.12, "triangle", 0.014, -1);
+    }
+  }
+
+  function musicScheduler() {
+    if (!audioCtx || !musicStarted) return;
+
+    const secondsPerStep = (60 / 128) / 4;
+    while (musicNextTime < audioCtx.currentTime + 0.14) {
+      scheduleMusicStep(musicStep, musicNextTime);
+      musicNextTime += secondsPerStep;
+      musicStep = (musicStep + 1) % 64;
+    }
+  }
+
+  function startBgm() {
+    ensureAudio();
+    if (musicStarted) return;
+
+    musicStarted = true;
+    musicStep = 0;
+    musicNextTime = audioCtx.currentTime + 0.06;
+    musicTimer = setInterval(musicScheduler, 45);
+    musicScheduler();
+  }
+
+  function setMusicEnabled(enabled) {
+    musicEnabled = enabled;
+    ensureAudio();
+
+    const target = musicEnabled ? 0.24 : 0.0001;
+    musicGain.gain.cancelScheduledValues(audioCtx.currentTime);
+    musicGain.gain.setTargetAtTime(target, audioCtx.currentTime, 0.035);
+
+    musicButton.textContent = musicEnabled ? "🔊 BGM ON" : "🔇 BGM OFF";
+    musicButton.setAttribute("aria-pressed", String(musicEnabled));
+
+    if (musicEnabled && !musicStarted) startBgm();
+  }
+
+  function burst(x, y, emoji, count = 8) {
+    for (let i = 0; i < count; i++) {
+      particles.push({
+        x, y,
+        vx: rand(-180, 180),
+        vy: rand(-320, -80),
+        life: rand(.45, .85),
+        maxLife: .85,
+        size: rand(12, 24),
+        emoji
+      });
+    }
+  }
+
+  function showMessage(text, time = 1.5) {
+    message = text;
+    messageTimer = time;
+  }
+
+  function makeWorld() {
+    platforms = [];
+    for (let x = 0; x < 12000; x += 320) {
+      if (Math.random() < .58) {
+        const width = rand(110, 230);
+        const y = rand(300, 395);
+        platforms.push({ x: x + rand(50, 170), y, w: width, h: 22 });
+      }
+    }
+
+    clouds = Array.from({ length: 24 }, (_, i) => ({
+      x: i * 470 + rand(0, 220),
+      y: rand(45, 190),
+      s: rand(.7, 1.5)
+    }));
+
+    hills = Array.from({ length: 20 }, (_, i) => ({
+      x: i * 620 + rand(-120, 120),
+      y: rand(350, 415),
+      w: rand(200, 380),
+      h: rand(90, 190)
+    }));
+  }
+
+  function resetGame() {
+    elapsed = 0;
+    score = 0;
+    distance = 0;
+    enemySpawnTimer = 1.5;
+    itemSpawnTimer = 4;
+    cameraX = 0;
+    shake = 0;
+    message = "";
+    messageTimer = 0;
+    particles = [];
+    enemies = [];
+    items = [];
+    Object.assign(player, {
+      x: 170,
+      y: GROUND_Y - 58,
+      vx: 0,
+      vy: 0,
+      facing: 1,
+      onGround: false,
+      coyote: 0,
+      jumpBuffer: 0,
+      lives: 5,
+      maxLives: 5,
+      invincible: 0,
+      starTime: 0,
+      speedTime: 0,
+      jumpTime: 0,
+      hurtLock: 0
+    });
+    makeWorld();
+  }
+
+  function startGame() {
+    if (gameState === "gameover") resetGame();
+    if (gameState === "title") resetGame();
+    gameState = "playing";
+    overlay.classList.add("hidden");
+    ensureAudio();
+    if (musicEnabled) startBgm();
+    beep(420, .08, "square", .04, 220);
+  }
+
+  function gameOver() {
+    gameState = "gameover";
+    overlayTitle.textContent = "ゲームオーバー";
+    overlayText.innerHTML =
+      `スコア <strong>${Math.floor(score).toLocaleString()}</strong> 点<br>` +
+      `進んだ距離 <strong>${Math.floor(distance)} m</strong><br><br>` +
+      `敵は時間とともにどんどん増えるぞ。もう一度挑戦しよう！`;
+    startButton.textContent = "もう一度あそぶ";
+    overlay.classList.remove("hidden");
+    beep(180, .35, "sawtooth", .05, -100);
+  }
+
+  function spawnEnemy() {
+    const shellChance = Math.min(.18 + elapsed / 150, .42);
+    const type = Math.random() < shellChance ? "shellback" : "walker";
+    const baseSpeed = 75 + Math.min(elapsed * 1.8, 150);
+
+    enemies.push({
+      type,
+      state: "walking",
+      x: cameraX + W + rand(80, 320),
+      y: GROUND_Y - (type === "shellback" ? 42 : 38),
+      w: type === "shellback" ? 48 : 42,
+      h: type === "shellback" ? 42 : 38,
+      vx: -rand(baseSpeed * .75, baseSpeed * 1.15),
+      vy: 0,
+      onGround: false,
+      dead: false,
+      kickGrace: 0,
+      anim: rand(0, 10)
+    });
+  }
+
+  function spawnItem(forceType = null) {
+    const r = Math.random();
+    let type = forceType;
+
+    if (!type) {
+      if (r < .33) type = "coin";
+      else if (r < .46) type = "heart";
+      else if (r < .58) type = "star";
+      else if (r < .68) type = "boots";
+      else if (r < .78) type = "feather";
+      else if (r < .96) type = "chest";
+      else type = "rainbow";
+    }
+
+    const y = Math.random() < .55 ? GROUND_Y - 48 : rand(245, 355);
+    items.push({
+      type,
+      x: cameraX + W + rand(100, 450),
+      y,
+      w: type === "rainbow" ? 48 : 40,
+      h: type === "rainbow" ? 42 : 38,
+      bob: rand(0, Math.PI * 2),
+      taken: false
+    });
+  }
+
+  function resolvePlatformCollision(body, prevY) {
+    body.onGround = false;
+
+    if (body.y + body.h >= GROUND_Y) {
+      body.y = GROUND_Y - body.h;
+      body.vy = 0;
+      body.onGround = true;
+    }
+
+    for (const p of platforms) {
+      if (p.x + p.w < cameraX - 150 || p.x > cameraX + W + 300) continue;
+      const fallingOnto =
+        body.vy >= 0 &&
+        prevY + body.h <= p.y + 9 &&
+        body.y + body.h >= p.y &&
+        body.x + body.w > p.x &&
+        body.x < p.x + p.w;
+
+      if (fallingOnto) {
+        body.y = p.y - body.h;
+        body.vy = 0;
+        body.onGround = true;
+      }
+    }
+  }
+
+  function stompEnemy(enemy) {
+    player.vy = player.jumpTime > 0 ? -670 : -560;
+    player.y = enemy.y - player.h + 2;
+
+    if (enemy.type === "walker") {
+      enemy.dead = true;
+      score += 150;
+      burst(enemy.x + enemy.w / 2, enemy.y + enemy.h / 2, "💥", 7);
+      beep(170, .08, "square", .05, 90);
+      showMessage("ナイス！ 敵を踏んだ！", .8);
+      return;
+    }
+
+    if (enemy.state === "walking") {
+      enemy.state = "shell";
+      enemy.h = 30;
+      enemy.y += 12;
+      enemy.vx = 0;
+      enemy.kickGrace = .25;
+      score += 120;
+      burst(enemy.x + enemy.w / 2, enemy.y, "✨", 5);
+      beep(250, .08, "square", .045, 80);
+      showMessage("甲羅になった！ もう一度触ると飛ぶぞ！", 1.2);
+    } else if (enemy.state === "shellMoving") {
+      enemy.state = "shell";
+      enemy.vx = 0;
+      enemy.kickGrace = .35;
+      score += 100;
+      beep(210, .08, "square", .04, 50);
+    } else {
+      kickShell(enemy);
+    }
+  }
+
+  function kickShell(enemy) {
+    enemy.state = "shellMoving";
+    enemy.vx = player.x < enemy.x ? 620 : -620;
+    enemy.kickGrace = .3;
+    player.vx += enemy.vx > 0 ? -80 : 80;
+    score += 80;
+    shake = 5;
+    burst(enemy.x + enemy.w / 2, enemy.y + enemy.h / 2, "💨", 6);
+    beep(320, .1, "sawtooth", .05, 220);
+    showMessage("甲羅アタック！", .8);
+  }
+
+  function hurtPlayer(sourceX) {
+    if (player.invincible > 0 || player.starTime > 0 || player.hurtLock > 0) return;
+
+    player.lives -= 1;
+    player.invincible = 1.6;
+    player.hurtLock = .35;
+    player.vy = -500;
+    player.vx = player.x < sourceX ? -330 : 330;
+    shake = 14;
+    burst(player.x + player.w / 2, player.y + player.h / 2, "💔", 9);
+    beep(150, .22, "sawtooth", .07, -55);
+    showMessage("いたっ！ ライフが減った！", 1.1);
+
+    if (player.lives <= 0) {
+      setTimeout(gameOver, 350);
+    }
+  }
+
+  function useItem(item) {
+    item.taken = true;
+    const x = item.x + item.w / 2;
+    const y = item.y + item.h / 2;
+
+    switch (item.type) {
+      case "coin":
+        score += 100;
+        burst(x, y, "🪙", 6);
+        beep(700, .06, "square", .035, 180);
+        showMessage("+100 コイン！", .7);
+        break;
+
+      case "heart":
+        player.lives = Math.min(player.maxLives, player.lives + 1);
+        score += 50;
+        burst(x, y, "❤️", 7);
+        beep(460, .12, "sine", .05, 300);
+        showMessage("ライフ回復！", 1);
+        break;
+
+      case "star":
+        player.starTime = Math.max(player.starTime, 7);
+        score += 75;
+        burst(x, y, "⭐", 10);
+        beep(560, .18, "triangle", .05, 480);
+        showMessage("7秒間、無敵！", 1.2);
+        break;
+
+      case "boots":
+        player.speedTime = Math.max(player.speedTime, 9);
+        score += 75;
+        burst(x, y, "💨", 9);
+        beep(380, .15, "square", .045, 300);
+        showMessage("スピードアップ！", 1.2);
+        break;
+
+      case "feather":
+        player.jumpTime = Math.max(player.jumpTime, 10);
+        score += 75;
+        burst(x, y, "🪶", 9);
+        beep(520, .18, "sine", .045, 420);
+        showMessage("ジャンプ力アップ！", 1.2);
+        break;
+
+      case "chest": {
+        const rewards = ["heart", "star", "boots", "feather", "coin"];
+        const reward = rewards[Math.floor(Math.random() * rewards.length)];
+        score += 150;
+        burst(x, y, "🎁", 10);
+        beep(300, .12, "square", .04, 500);
+        spawnRewardEffect(reward, x, y);
+        showMessage("宝箱からアイテムが出た！", 1.2);
+        break;
+      }
+
+      case "rainbow":
+        player.starTime = Math.max(player.starTime, 12);
+        player.speedTime = Math.max(player.speedTime, 12);
+        player.jumpTime = Math.max(player.jumpTime, 12);
+        player.lives = player.maxLives;
+        score += 1000;
+        burst(x, y, "🌈", 18);
+        beep(350, .35, "triangle", .06, 1000);
+        showMessage("超レア！ 全能力パワーアップ！", 2);
+        shake = 8;
+        break;
+    }
+  }
+
+  function spawnRewardEffect(reward, x, y) {
+    if (reward === "heart") {
+      player.lives = Math.min(player.maxLives, player.lives + 1);
+      burst(x, y, "❤️", 8);
+    } else if (reward === "star") {
+      player.starTime = Math.max(player.starTime, 7);
+      burst(x, y, "⭐", 8);
+    } else if (reward === "boots") {
+      player.speedTime = Math.max(player.speedTime, 9);
+      burst(x, y, "🥾", 8);
+    } else if (reward === "feather") {
+      player.jumpTime = Math.max(player.jumpTime, 10);
+      burst(x, y, "🪶", 8);
+    } else {
+      score += 500;
+      burst(x, y, "🪙", 12);
+    }
+  }
+
+  function update(dt) {
+    if (gameState !== "playing") return;
+
+    elapsed += dt;
+    player.invincible = Math.max(0, player.invincible - dt);
+    player.starTime = Math.max(0, player.starTime - dt);
+    player.speedTime = Math.max(0, player.speedTime - dt);
+    player.jumpTime = Math.max(0, player.jumpTime - dt);
+    player.hurtLock = Math.max(0, player.hurtLock - dt);
+    player.jumpBuffer = Math.max(0, player.jumpBuffer - dt);
+    player.coyote = player.onGround ? .12 : Math.max(0, player.coyote - dt);
+    messageTimer = Math.max(0, messageTimer - dt);
+    shake = Math.max(0, shake - 32 * dt);
+
+    const movingLeft = keys.has("ArrowLeft") || keys.has("KeyA");
+    const movingRight = keys.has("ArrowRight") || keys.has("KeyD");
+    const sprint = keys.has("ShiftLeft") || keys.has("ShiftRight");
+    const speedBoost = player.speedTime > 0 ? 1.38 : 1;
+    const maxSpeed = (sprint ? 390 : 300) * speedBoost;
+    const accel = player.onGround ? 2100 : 1150;
+
+    if (movingLeft) {
+      player.vx -= accel * dt;
+      player.facing = -1;
+    }
+    if (movingRight) {
+      player.vx += accel * dt;
+      player.facing = 1;
+    }
+    if (!movingLeft && !movingRight) {
+      player.vx *= Math.pow(player.onGround ? .0008 : .08, dt);
+    }
+
+    player.vx = clamp(player.vx, -maxSpeed, maxSpeed);
+
+    if (player.jumpBuffer > 0 && player.coyote > 0) {
+      player.vy = player.jumpTime > 0 ? -790 : -650;
+      player.onGround = false;
+      player.coyote = 0;
+      player.jumpBuffer = 0;
+      beep(280, .08, "square", .035, 170);
+    }
+
+    const prevY = player.y;
+    player.vy += GRAVITY * dt;
+    player.x += player.vx * dt;
+    player.y += player.vy * dt;
+    resolvePlatformCollision(player, prevY);
+
+    if (player.x < cameraX + 35) {
+      player.x = cameraX + 35;
+      player.vx = Math.max(0, player.vx);
+    }
+
+    const targetCamera = Math.max(0, player.x - 280);
+    cameraX += (targetCamera - cameraX) * Math.min(1, dt * 5.5);
+    distance = Math.max(distance, player.x / 10);
+    score += Math.max(0, player.vx) * dt * .025;
+
+    enemySpawnTimer -= dt;
+    const spawnGap = Math.max(.42, 2.35 - elapsed * .018);
+    if (enemySpawnTimer <= 0) {
+      spawnEnemy();
+      if (elapsed > 35 && Math.random() < .18) spawnEnemy();
+      if (elapsed > 75 && Math.random() < .12) spawnEnemy();
+      enemySpawnTimer = spawnGap * rand(.72, 1.22);
+    }
+
+    itemSpawnTimer -= dt;
+    if (itemSpawnTimer <= 0) {
+      spawnItem();
+      itemSpawnTimer = rand(4.2, 8.5);
+    }
+
+    for (const enemy of enemies) {
+      if (enemy.dead) continue;
+      enemy.anim += dt * 8;
+      enemy.kickGrace = Math.max(0, enemy.kickGrace - dt);
+
+      if (enemy.state === "walking") {
+        const speedScale = 1 + Math.min(elapsed / 180, .65);
+        const dir = Math.sign(enemy.vx) || -1;
+        enemy.vx = dir * Math.max(55, Math.abs(enemy.vx)) * (1 + dt * .01 * speedScale);
+      }
+
+      const ePrevY = enemy.y;
+      enemy.vy += GRAVITY * dt;
+      enemy.x += enemy.vx * dt;
+      enemy.y += enemy.vy * dt;
+      resolvePlatformCollision(enemy, ePrevY);
+
+      if (enemy.state === "shellMoving") {
+        for (const other of enemies) {
+          if (other === enemy || other.dead || other.state === "shellMoving") continue;
+          if (rectsOverlap(enemy, other)) {
+            other.dead = true;
+            score += 250;
+            shake = 6;
+            burst(other.x + other.w / 2, other.y + other.h / 2, "💥", 8);
+            beep(190, .07, "square", .04, 100);
+          }
+        }
+      }
+
+      if (rectsOverlap(player, enemy)) {
+        const playerBottomPrev = prevY + player.h;
+        const stomp =
+          player.vy > 100 &&
+          playerBottomPrev <= enemy.y + 18 &&
+          player.y + player.h >= enemy.y;
+
+        if (player.starTime > 0) {
+          enemy.dead = true;
+          score += 300;
+          burst(enemy.x + enemy.w / 2, enemy.y + enemy.h / 2, "⭐", 8);
+          beep(520, .07, "triangle", .04, 180);
+        } else if (stomp) {
+          stompEnemy(enemy);
+        } else if (enemy.type === "shellback" && enemy.state === "shell" && enemy.kickGrace <= 0) {
+          kickShell(enemy);
+        } else if (enemy.type === "shellback" && enemy.state === "shellMoving" && enemy.kickGrace <= 0) {
+          hurtPlayer(enemy.x + enemy.w / 2);
+        } else if (enemy.state === "walking") {
+          hurtPlayer(enemy.x + enemy.w / 2);
+        }
+      }
+    }
+
+    for (const item of items) {
+      if (item.taken) continue;
+      item.bob += dt * 3.8;
+      if (rectsOverlap(player, item)) useItem(item);
+    }
+
+    for (const p of particles) {
+      p.life -= dt;
+      p.vy += 760 * dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+    }
+
+    enemies = enemies.filter(e => !e.dead && e.x > cameraX - 500 && e.x < cameraX + W + 950);
+    items = items.filter(i => !i.taken && i.x > cameraX - 350 && i.x < cameraX + W + 900);
+    particles = particles.filter(p => p.life > 0);
+
+    if (player.y > H + 180) {
+      player.lives -= 1;
+      if (player.lives <= 0) {
+        gameOver();
+      } else {
+        player.x = cameraX + 180;
+        player.y = 180;
+        player.vx = 0;
+        player.vy = 0;
+        player.invincible = 2;
+        showMessage("落っこちた！ 気をつけて！", 1.3);
+      }
+    }
+  }
+
+  function roundedRect(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, h, r);
+  }
+
+  function drawBackground() {
+    const sky = ctx.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, "#69c8ff");
+    sky.addColorStop(.62, "#c7efff");
+    sky.addColorStop(1, "#f6fbff");
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.fillStyle = "rgba(255,245,163,.8)";
+    ctx.beginPath();
+    ctx.arc(760, 92, 48, 0, Math.PI * 2);
+    ctx.fill();
+
+    for (const h of hills) {
+      const x = h.x - cameraX * .22;
+      if (x + h.w < -100 || x > W + 100) continue;
+      ctx.fillStyle = "#72bf68";
+      ctx.beginPath();
+      ctx.ellipse(x + h.w / 2, h.y, h.w / 2, h.h, 0, Math.PI, 0);
+      ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,.13)";
+      ctx.beginPath();
+      ctx.ellipse(x + h.w * .38, h.y - 25, h.w * .15, h.h * .55, -.2, Math.PI, 0);
+      ctx.fill();
+    }
+
+    for (const c of clouds) {
+      const x = c.x - cameraX * .12;
+      if (x < -180 || x > W + 180) continue;
+      ctx.fillStyle = "rgba(255,255,255,.88)";
+      ctx.beginPath();
+      ctx.arc(x, c.y, 26 * c.s, 0, Math.PI * 2);
+      ctx.arc(x + 31 * c.s, c.y - 14 * c.s, 34 * c.s, 0, Math.PI * 2);
+      ctx.arc(x + 67 * c.s, c.y, 27 * c.s, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function drawGround() {
+    ctx.fillStyle = "#6bc84b";
+    ctx.fillRect(0, GROUND_Y, W, 24);
+    ctx.fillStyle = "#3f9f36";
+    ctx.fillRect(0, GROUND_Y + 16, W, 9);
+    ctx.fillStyle = "#85532f";
+    ctx.fillRect(0, GROUND_Y + 25, W, H - GROUND_Y - 25);
+
+    const tileOffset = -(cameraX % 48);
+    for (let x = tileOffset - 48; x < W + 48; x += 48) {
+      ctx.fillStyle = ((Math.floor((x + cameraX) / 48)) % 2 === 0) ? "#9b6339" : "#8b5833";
+      ctx.fillRect(x, GROUND_Y + 25, 48, H - GROUND_Y - 25);
+      ctx.strokeStyle = "rgba(70,35,15,.25)";
+      ctx.strokeRect(x, GROUND_Y + 25, 48, H - GROUND_Y - 25);
+    }
+
+    for (const p of platforms) {
+      const x = p.x - cameraX;
+      if (x + p.w < -50 || x > W + 50) continue;
+      ctx.fillStyle = "#6d3e24";
+      roundedRect(x, p.y, p.w, p.h + 17, 8);
+      ctx.fill();
+      ctx.fillStyle = "#55bd3f";
+      roundedRect(x, p.y - 3, p.w, 12, 7);
+      ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,.22)";
+      ctx.fillRect(x + 8, p.y + 12, p.w - 16, 4);
+    }
+  }
+
+  function drawPlayer() {
+    const x = player.x - cameraX;
+    const y = player.y;
+    const blink = player.invincible > 0 && Math.floor(player.invincible * 14) % 2 === 0;
+    if (blink) return;
+
+    ctx.save();
+    ctx.translate(x + player.w / 2, y + player.h / 2);
+    ctx.scale(player.facing, 1);
+    ctx.translate(-player.w / 2, -player.h / 2);
+
+    if (player.starTime > 0) {
+      ctx.shadowColor = `hsl(${elapsed * 260 % 360} 95% 65%)`;
+      ctx.shadowBlur = 18;
+    }
+
+    // 足
+    ctx.fillStyle = "#34241e";
+    roundedRect(3, 48, 16, 10, 4); ctx.fill();
+    roundedRect(24, 48, 16, 10, 4); ctx.fill();
+
+    // 体
+    ctx.fillStyle = player.starTime > 0
+      ? `hsl(${elapsed * 220 % 360} 80% 55%)`
+      : "#2676d4";
+    roundedRect(6, 27, 31, 27, 8); ctx.fill();
+
+    // シャツ
+    ctx.fillStyle = "#f04432";
+    roundedRect(3, 22, 37, 19, 8); ctx.fill();
+
+    // 顔
+    ctx.fillStyle = "#f1b27b";
+    roundedRect(8, 8, 30, 25, 11); ctx.fill();
+
+    // 髪
+    ctx.fillStyle = "#5a2d1c";
+    roundedRect(7, 9, 8, 17, 4); ctx.fill();
+
+    // 帽子
+    ctx.fillStyle = "#d92828";
+    roundedRect(4, 2, 31, 13, 7); ctx.fill();
+    roundedRect(25, 11, 17, 7, 3); ctx.fill();
+
+    // 目
+    ctx.fillStyle = "#111";
+    ctx.fillRect(29, 15, 4, 7);
+
+    // 手
+    ctx.fillStyle = "#f1b27b";
+    roundedRect(34, 29, 8, 10, 4); ctx.fill();
+
+    ctx.restore();
+
+    if (player.speedTime > 0 && Math.abs(player.vx) > 80) {
+      ctx.fillStyle = "rgba(255,255,255,.7)";
+      for (let i = 0; i < 3; i++) {
+        ctx.fillRect(x - player.facing * (12 + i * 11), y + 28 + i * 8, 13 + i * 5, 3);
+      }
+    }
+  }
+
+  function drawEnemy(enemy) {
+    const x = enemy.x - cameraX;
+    const y = enemy.y;
+
+    if (enemy.type === "walker") {
+      const bounce = Math.sin(enemy.anim) * 2;
+      ctx.fillStyle = "#7d3f9c";
+      roundedRect(x, y + bounce, enemy.w, enemy.h, 13);
+      ctx.fill();
+
+      ctx.fillStyle = "#a85bc6";
+      roundedRect(x + 5, y + 5 + bounce, enemy.w - 10, 16, 8);
+      ctx.fill();
+
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(x + 10, y + 11 + bounce, 8, 10);
+      ctx.fillRect(x + 25, y + 11 + bounce, 8, 10);
+      ctx.fillStyle = "#111";
+      ctx.fillRect(x + 13, y + 14 + bounce, 4, 6);
+      ctx.fillRect(x + 28, y + 14 + bounce, 4, 6);
+
+      ctx.fillStyle = "#40224f";
+      roundedRect(x - 4, y + enemy.h - 7, 19, 10, 4); ctx.fill();
+      roundedRect(x + enemy.w - 15, y + enemy.h - 7, 19, 10, 4); ctx.fill();
+      return;
+    }
+
+    if (enemy.state === "walking") {
+      ctx.fillStyle = "#397d36";
+      roundedRect(x + 3, y + 2, 35, 31, 14); ctx.fill();
+      ctx.fillStyle = "#70bd4e";
+      roundedRect(x + 9, y + 7, 25, 20, 10); ctx.fill();
+      ctx.fillStyle = "#9fcf6b";
+      ctx.fillRect(x + 35, y + 12, 13, 17);
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(x + 40, y + 14, 5, 7);
+      ctx.fillStyle = "#111";
+      ctx.fillRect(x + 43, y + 16, 2, 4);
+      ctx.fillStyle = "#285b29";
+      roundedRect(x + 5, y + 31, 17, 9, 4); ctx.fill();
+      roundedRect(x + 27, y + 31, 17, 9, 4); ctx.fill();
+    } else {
+      ctx.save();
+      ctx.translate(x + enemy.w / 2, y + enemy.h / 2);
+      if (enemy.state === "shellMoving") ctx.rotate(elapsed * 18 * Math.sign(enemy.vx || 1));
+      ctx.fillStyle = "#247d39";
+      ctx.beginPath();
+      ctx.ellipse(0, 0, enemy.w / 2, enemy.h / 2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#80c84d";
+      ctx.beginPath();
+      ctx.ellipse(0, 0, enemy.w * .32, enemy.h * .35, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#18572b";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(-12, -7); ctx.lineTo(12, 7);
+      ctx.moveTo(-12, 7); ctx.lineTo(12, -7);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  function drawItem(item) {
+    const x = item.x - cameraX;
+    const y = item.y + Math.sin(item.bob) * 7;
+    ctx.font = `${item.type === "rainbow" ? 42 : 34}px "Apple Color Emoji","Segoe UI Emoji",sans-serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    const icons = {
+      coin: "🪙",
+      heart: "❤️",
+      star: "⭐",
+      boots: "🥾",
+      feather: "🪶",
+      chest: "🎁",
+      rainbow: "🌈"
+    };
+    ctx.shadowColor = item.type === "rainbow" ? "#fff" : "rgba(255,255,255,.6)";
+    ctx.shadowBlur = item.type === "rainbow" ? 18 : 7;
+    ctx.fillText(icons[item.type], x + item.w / 2, y + item.h / 2);
+    ctx.shadowBlur = 0;
+  }
+
+  function drawParticles() {
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    for (const p of particles) {
+      const alpha = clamp(p.life / p.maxLife, 0, 1);
+      ctx.globalAlpha = alpha;
+      ctx.font = `${p.size}px "Apple Color Emoji","Segoe UI Emoji",sans-serif`;
+      ctx.fillText(p.emoji, p.x - cameraX, p.y);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawHud() {
+    ctx.save();
+    ctx.fillStyle = "rgba(5,15,36,.78)";
+    roundedRect(18, 16, 480, 68, 18);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,.35)";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.font = '800 22px system-ui, sans-serif';
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = "#fff";
+    ctx.fillText(`❤️ ${player.lives}/${player.maxLives}`, 36, 39);
+    ctx.fillStyle = "#ffe25a";
+    ctx.fillText(`スコア ${Math.floor(score).toLocaleString()}`, 150, 39);
+    ctx.fillStyle = "#d9efff";
+    ctx.fillText(`${Math.floor(distance)} m`, 370, 39);
+
+    const buffs = [];
+    if (player.starTime > 0) buffs.push(`⭐${Math.ceil(player.starTime)}`);
+    if (player.speedTime > 0) buffs.push(`🥾${Math.ceil(player.speedTime)}`);
+    if (player.jumpTime > 0) buffs.push(`🪶${Math.ceil(player.jumpTime)}`);
+
+    ctx.font = '800 17px system-ui, sans-serif';
+    ctx.fillStyle = "#dff6ff";
+    ctx.fillText(
+      buffs.length ? `パワーアップ：${buffs.join("  ")}` : "敵は時間とともに増えるぞ！",
+      36, 66
+    );
+
+    const danger = clamp(elapsed / 90, 0, 1);
+    ctx.fillStyle = "rgba(5,15,36,.75)";
+    roundedRect(W - 230, 16, 212, 50, 16);
+    ctx.fill();
+    ctx.fillStyle = "#fff";
+    ctx.font = '800 15px system-ui, sans-serif';
+    ctx.fillText("敵の多さ", W - 212, 33);
+    ctx.fillStyle = "#223";
+    roundedRect(W - 212, 44, 174, 10, 5); ctx.fill();
+    ctx.fillStyle = `hsl(${120 - danger * 120} 85% 55%)`;
+    roundedRect(W - 212, 44, Math.max(8, 174 * (.12 + danger * .88)), 10, 5); ctx.fill();
+
+    if (messageTimer > 0) {
+      ctx.globalAlpha = Math.min(1, messageTimer * 3);
+      ctx.textAlign = "center";
+      ctx.font = '950 25px system-ui, sans-serif';
+      const width = Math.min(620, ctx.measureText(message).width + 56);
+      ctx.fillStyle = "rgba(5,13,32,.82)";
+      roundedRect(W / 2 - width / 2, 100, width, 52, 18);
+      ctx.fill();
+      ctx.strokeStyle = "#fff";
+      ctx.stroke();
+      ctx.fillStyle = "#fff";
+      ctx.fillText(message, W / 2, 126);
+    }
+
+    ctx.restore();
+  }
+
+  function drawPause() {
+    if (gameState !== "paused") return;
+    ctx.fillStyle = "rgba(4,8,18,.6)";
+    ctx.fillRect(0, 0, W, H);
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#fff";
+    ctx.font = "950 56px system-ui, sans-serif";
+    ctx.fillText("いったん停止", W / 2, H / 2 - 12);
+    ctx.font = "800 22px system-ui, sans-serif";
+    ctx.fillText("Pキーでゲームに戻る", W / 2, H / 2 + 34);
+  }
+
+  function draw() {
+    ctx.save();
+    const sx = shake > 0 ? rand(-shake, shake) : 0;
+    const sy = shake > 0 ? rand(-shake * .45, shake * .45) : 0;
+    ctx.translate(sx, sy);
+
+    drawBackground();
+    drawGround();
+
+    for (const item of items) drawItem(item);
+    for (const enemy of enemies) drawEnemy(enemy);
+    drawPlayer();
+    drawParticles();
+    drawHud();
+    drawPause();
+
+    ctx.restore();
+  }
+
+  function loop(timestamp) {
+    const dt = Math.min(.033, Math.max(0, (timestamp - lastTime) / 1000 || 0));
+    lastTime = timestamp;
+    update(dt);
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  function pressControl(code, repeat = false) {
+    if (code === "Space" || code === "ArrowUp" || code === "KeyW") {
+      if (!repeat) player.jumpBuffer = .14;
+    }
+    keys.add(code);
+  }
+
+  function releaseControl(code) {
+    keys.delete(code);
+
+    if ((code === "Space" || code === "ArrowUp" || code === "KeyW") && player.vy < -260) {
+      player.vy *= .55;
+    }
+  }
+
+  function togglePause() {
+    if (gameState === "title" || gameState === "gameover") return;
+    gameState = gameState === "paused" ? "playing" : "paused";
+    beep(gameState === "paused" ? 220 : 440, .06, "square", .03, 60);
+  }
+
+  for (const button of touchControls.querySelectorAll("[data-key]")) {
+    const code = button.dataset.key;
+    const activePointers = new Set();
+
+    button.addEventListener("pointerdown", (event) => {
+      event.preventDefault();
+      button.setPointerCapture?.(event.pointerId);
+      activePointers.add(event.pointerId);
+      button.classList.add("pressed");
+      pressControl(code, false);
+
+      if (navigator.vibrate && code === "Space") navigator.vibrate(15);
+    });
+
+    const endPointer = (event) => {
+      event.preventDefault();
+      activePointers.delete(event.pointerId);
+      if (activePointers.size === 0) {
+        button.classList.remove("pressed");
+        releaseControl(code);
+      }
+    };
+
+    button.addEventListener("pointerup", endPointer);
+    button.addEventListener("pointercancel", endPointer);
+    button.addEventListener("lostpointercapture", endPointer);
+    button.addEventListener("contextmenu", event => event.preventDefault());
+  }
+
+  touchControls.querySelector('[data-action="pause"]').addEventListener("pointerdown", (event) => {
+    event.preventDefault();
+    togglePause();
+  });
+
+  // iOS Safariのダブルタップ拡大や画面スクロールを抑える
+  document.addEventListener("touchmove", (event) => {
+    if (event.target.closest(".canvas-wrap")) event.preventDefault();
+  }, { passive: false });
+
+  let lastTouchEnd = 0;
+  document.addEventListener("touchend", (event) => {
+    const now = Date.now();
+    if (now - lastTouchEnd <= 300 && event.target.closest(".canvas-wrap")) {
+      event.preventDefault();
+    }
+    lastTouchEnd = now;
+  }, { passive: false });
+
+  addEventListener("keydown", (event) => {
+    const blocked = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Space"];
+    if (blocked.includes(event.code)) event.preventDefault();
+
+    if (event.code === "KeyP") {
+      togglePause();
+    }
+
+    if (event.code === "Enter" && (gameState === "title" || gameState === "gameover")) {
+      startGame();
+    }
+
+    pressControl(event.code, event.repeat);
+  });
+
+  addEventListener("keyup", (event) => {
+    releaseControl(event.code);
+  });
+
+  addEventListener("blur", () => {
+    keys.clear();
+    for (const button of touchControls.querySelectorAll(".pressed")) {
+      button.classList.remove("pressed");
+    }
+    if (gameState === "playing") gameState = "paused";
+  });
+
+  startButton.addEventListener("click", startGame);
+
+  musicButton.addEventListener("click", () => {
+    setMusicEnabled(!musicEnabled);
+    beep(musicEnabled ? 620 : 240, .07, "square", .03, musicEnabled ? 100 : -60);
+  });
+
+  makeWorld();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
