@@ -1,0 +1,994 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Desert Tank Rush</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #1a120c;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  body {
+    display: grid;
+    place-items: center;
+    min-height: 100svh;
+  }
+  .shell {
+    width: min(100vw, 1100px);
+    padding:
+      max(4px, env(safe-area-inset-top))
+      max(4px, env(safe-area-inset-right))
+      max(4px, env(safe-area-inset-bottom))
+      max(4px, env(safe-area-inset-left));
+  }
+  .topbar {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 10px;
+    margin-bottom: 5px;
+    border: 2px solid #6c3d1c;
+    border-radius: 12px;
+    background: linear-gradient(#4f2a16, #2f180e);
+    box-shadow: 0 4px 0 #120a05;
+  }
+  .title {
+    font-weight: 1000;
+    letter-spacing: .04em;
+    color: #ffe08a;
+    text-shadow: 0 2px 0 #7c310f;
+    text-decoration: none;
+  }
+  .title:focus-visible,
+  .music-button:focus-visible,
+  .start:focus-visible,
+  .btn:focus-visible {
+    outline: 3px solid #ffd35a;
+    outline-offset: 2px;
+  }
+  .status {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    color: #fff5ce;
+    font-weight: 900;
+    font-size: 14px;
+  }
+  .pill {
+    padding: 5px 9px;
+    border-radius: 999px;
+    background: rgba(0,0,0,.25);
+    border: 1px solid rgba(255,255,255,.2);
+  }
+  .music-button {
+    border: 1px solid rgba(255,255,255,.35);
+    border-radius: 999px;
+    padding: 5px 9px;
+    color: #fff5ce;
+    background: rgba(0,0,0,.28);
+    font: inherit;
+    font-weight: 900;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .music-button:active {
+    transform: translateY(1px);
+  }
+  .wrap {
+    position: relative;
+    overflow: hidden;
+    border: 3px solid #6f421f;
+    border-radius: 16px;
+    background: #e4a853;
+    box-shadow: 0 8px 0 #140b06;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16/9;
+    image-rendering: pixelated;
+    touch-action: none;
+  }
+  .overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+    display: grid;
+    place-items: center;
+    padding: 16px;
+    background: rgba(34,18,8,.66);
+    backdrop-filter: blur(3px);
+  }
+  .overlay.hidden { display: none; }
+  .card {
+    width: min(92%, 560px);
+    max-height: 92%;
+    overflow: auto;
+    text-align: center;
+    padding: 22px;
+    color: #fff8dc;
+    background: linear-gradient(#67361c, #351b0e);
+    border: 3px solid #f3bd5c;
+    border-radius: 18px;
+    box-shadow: 0 8px 0 #1a0d07;
+  }
+  .card h1 {
+    margin: 0 0 8px;
+    color: #ffd35a;
+    font-size: clamp(29px, 6vw, 52px);
+    line-height: 1;
+  }
+  .card p { line-height: 1.55; }
+  .start {
+    border: 0;
+    border-radius: 999px;
+    padding: 13px 28px;
+    color: #fff;
+    background: linear-gradient(#e73f2a, #9f190f);
+    font-size: 19px;
+    font-weight: 1000;
+    cursor: pointer;
+    box-shadow: 0 5px 0 #5b0c08;
+  }
+  .touch {
+    position: absolute;
+    inset: 0;
+    z-index: 7;
+    display: none;
+    pointer-events: none;
+  }
+  .group {
+    position: absolute;
+    bottom: max(10px, env(safe-area-inset-bottom));
+    display: flex;
+    gap: 10px;
+    align-items: end;
+    pointer-events: auto;
+  }
+  .group.left { left: max(12px, env(safe-area-inset-left)); }
+  .group.right { right: max(12px, env(safe-area-inset-right)); }
+  .btn {
+    width: clamp(58px, 14vw, 82px);
+    height: clamp(58px, 14vw, 82px);
+    border-radius: 50%;
+    border: 2px solid rgba(255,255,255,.9);
+    color: #fff;
+    background: rgba(45,25,13,.67);
+    font-size: clamp(24px, 6vw, 36px);
+    font-weight: 1000;
+    box-shadow: 0 5px 0 rgba(0,0,0,.38);
+    touch-action: none;
+  }
+  .btn.fire {
+    width: clamp(68px, 17vw, 94px);
+    height: clamp(68px, 17vw, 94px);
+    background: rgba(190,43,23,.8);
+    font-size: clamp(18px, 4vw, 25px);
+  }
+  .btn.pressed, .btn:active {
+    transform: translateY(4px) scale(.97);
+    background: rgba(255,207,68,.88);
+    color: #351500;
+    box-shadow: 0 1px 0 rgba(0,0,0,.38);
+  }
+  .help {
+    color: #ffe9b0;
+    font-size: 12px;
+    text-align: center;
+    margin-top: 8px;
+  }
+  @media (pointer: coarse), (max-width: 900px) {
+    .touch { display: block; }
+    .keyboard-only { display: none; }
+    .title { font-size: clamp(13px, 3.7vw, 18px); }
+    .status { gap: 5px; font-size: 12px; }
+    .pill { padding: 4px 7px; }
+    .topbar { min-height: 40px; padding: 4px 7px; }
+    .card { padding: 16px; }
+  }
+  @media (orientation: landscape) and (max-height: 600px) {
+    .shell { width: min(100vw, calc((100vh - 62px) * 16 / 9)); }
+    .shell { width: min(100vw, calc((100svh - 62px) * 16 / 9)); }
+    .help { display: none; }
+  }
+</style>
+</head>
+<body>
+<main class="shell">
+  <div class="topbar">
+    <a class="title" href="../../" aria-label="Back to Haruki.ai">← DESERT TANK RUSH</a>
+    <div class="status">
+      <span class="pill">🏁 <span id="distance">0</span>m</span>
+      <span class="pill">🚀 <span id="ammo">0</span></span>
+      <span class="pill">❤️ <span id="hp">5</span></span>
+      <span class="pill">⭐ <span id="score">0</span></span>
+      <button id="musicButton" class="music-button" type="button" aria-pressed="true">🔊 BGM</button>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <canvas id="game" width="960" height="540"></canvas>
+
+    <div class="touch" id="touch">
+      <div class="group left">
+        <button class="btn" data-key="ArrowLeft" aria-label="上へ移動">▲</button>
+        <button class="btn" data-key="ArrowRight" aria-label="下へ移動">▼</button>
+      </div>
+      <div class="group right">
+        <button class="btn fire" data-fire="1" aria-label="ミサイル発射">🚀 発射</button>
+      </div>
+    </div>
+
+    <div class="overlay" id="overlay">
+      <div class="card">
+        <h1>Desert Tank Rush</h1>
+        <p id="message">
+          古い赤い戦車で砂漠を走ろう！<br>
+          サボテンや岩をよけて、ミサイルアイテムを集めよう。<br>
+          ミサイルは拾うたびに<strong>どんどん増える</strong>よ！
+        </p>
+        <p class="keyboard-only">
+          操作：← → で上下移動、Spaceでミサイル発射
+        </p>
+        <p>
+          スマホ：▲▼ボタンで移動、🚀発射ボタンでミサイル
+        </p>
+        <button class="start" id="start">ゲームスタート！</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="help">スマホは横向きがおすすめ！ ミサイルアイテムを取ると弾数が増えるよ。</div>
+</main>
+
+<script>
+(() => {
+  "use strict";
+
+  const canvas = document.getElementById("game");
+  const ctx = canvas.getContext("2d");
+  const overlay = document.getElementById("overlay");
+  const startButton = document.getElementById("start");
+  const message = document.getElementById("message");
+  const ammoEl = document.getElementById("ammo");
+  const hpEl = document.getElementById("hp");
+  const scoreEl = document.getElementById("score");
+  const distanceEl = document.getElementById("distance");
+  const touch = document.getElementById("touch");
+  const musicButton = document.getElementById("musicButton");
+
+  const W = canvas.width;
+  const H = canvas.height;
+  const roadTop = 190;
+  const roadBottom = 500;
+  const keys = new Set();
+
+  let state = "title";
+  let last = performance.now();
+  let worldSpeed = 330;
+  let distance = 0;
+  let score = 0;
+  let spawnTimer = 0;
+  let itemTimer = 0;
+  let enemyTimer = 0;
+  let shake = 0;
+  let audioCtx = null;
+  let musicEnabled = true;
+  let musicStarted = false;
+  let musicGain = null;
+  let musicTimer = null;
+  let musicStep = 0;
+  let musicNextTime = 0;
+
+  const player = {
+    x: 150,
+    y: 345,
+    w: 92,
+    h: 55,
+    ammo: 0,
+    hp: 5,
+    invuln: 0,
+    fireCooldown: 0
+  };
+
+  const obstacles = [];
+  const items = [];
+  const missiles = [];
+  const enemies = [];
+  const particles = [];
+
+  function rand(a, b) { return a + Math.random() * (b - a); }
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function rects(a, b) {
+    return a.x < b.x + b.w && a.x + a.w > b.x &&
+           a.y < b.y + b.h && a.y + a.h > b.y;
+  }
+
+  function beep(freq=440, dur=.07, type="square", volume=.04, slide=0) {
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const o = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      if (slide) o.frequency.linearRampToValueAtTime(freq + slide, audioCtx.currentTime + dur);
+      g.gain.setValueAtTime(volume, audioCtx.currentTime);
+      g.gain.exponentialRampToValueAtTime(.001, audioCtx.currentTime + dur);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(); o.stop(audioCtx.currentTime + dur);
+    } catch (_) {}
+  }
+
+  function ensureAudio() {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+
+    if (!musicGain) {
+      musicGain = audioCtx.createGain();
+      musicGain.gain.setValueAtTime(musicEnabled ? 0.18 : 0.0001, audioCtx.currentTime);
+      musicGain.connect(audioCtx.destination);
+    }
+  }
+
+  function midiToHz(note) {
+    return 440 * Math.pow(2, (note - 69) / 12);
+  }
+
+  function musicTone(note, when, duration, type="triangle", volume=.035) {
+    if (!musicGain || note == null) return;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    const filter = audioCtx.createBiquadFilter();
+
+    osc.type = type;
+    osc.frequency.setValueAtTime(midiToHz(note), when);
+    filter.type = "lowpass";
+    filter.frequency.setValueAtTime(type === "sawtooth" ? 1500 : 3000, when);
+
+    gain.gain.setValueAtTime(.0001, when);
+    gain.gain.exponentialRampToValueAtTime(volume, when + .01);
+    gain.gain.exponentialRampToValueAtTime(.0001, when + duration);
+
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(musicGain);
+    osc.start(when);
+    osc.stop(when + duration + .03);
+  }
+
+  function musicKick(when) {
+    if (!musicGain) return;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(130, when);
+    osc.frequency.exponentialRampToValueAtTime(48, when + .12);
+    gain.gain.setValueAtTime(.16, when);
+    gain.gain.exponentialRampToValueAtTime(.0001, when + .14);
+
+    osc.connect(gain);
+    gain.connect(musicGain);
+    osc.start(when);
+    osc.stop(when + .16);
+  }
+
+  function musicHat(when) {
+    if (!musicGain) return;
+    const duration = .035;
+    const buffer = audioCtx.createBuffer(
+      1,
+      Math.floor(audioCtx.sampleRate * duration),
+      audioCtx.sampleRate
+    );
+    const data = buffer.getChannelData(0);
+
+    for (let i = 0; i < data.length; i++) {
+      data[i] = (Math.random() * 2 - 1) * (1 - i / data.length);
+    }
+
+    const noise = audioCtx.createBufferSource();
+    const filter = audioCtx.createBiquadFilter();
+    const gain = audioCtx.createGain();
+
+    noise.buffer = buffer;
+    filter.type = "highpass";
+    filter.frequency.setValueAtTime(6000, when);
+    gain.gain.setValueAtTime(.022, when);
+    gain.gain.exponentialRampToValueAtTime(.0001, when + duration);
+
+    noise.connect(filter);
+    filter.connect(gain);
+    gain.connect(musicGain);
+    noise.start(when);
+  }
+
+  function scheduleMusicStep(step, when) {
+    // 124 BPM、オリジナルの砂漠レース用ループ
+    const chordIndex = Math.floor(step / 16) % 4;
+    const bassRoots = [40, 43, 38, 36];
+    const chords = [
+      [52, 55, 59],
+      [55, 59, 62],
+      [50, 54, 57],
+      [48, 52, 55]
+    ];
+    const melody = [
+      71, null, 74, null, 76, 74, 71, null,
+      69, null, 71, 74, 71, null, 67, null,
+      74, null, 76, 79, 76, null, 74, 71,
+      69, null, 67, 69, 71, null, 74, null,
+      76, null, 79, null, 81, 79, 76, null,
+      74, 71, 69, null, 71, 74, 76, null,
+      79, null, 76, 74, 71, null, 69, 67,
+      69, null, 71, 74, 71, null, 67, null
+    ];
+
+    const beat16 = step % 16;
+    const local = step % 64;
+
+    if (beat16 % 4 === 0) musicKick(when);
+    if (beat16 % 2 === 0) musicHat(when);
+
+    if (beat16 % 4 === 0 || beat16 === 10) {
+      musicTone(bassRoots[chordIndex], when, .18, "square", .035);
+    }
+
+    if ([2, 6, 10, 14].includes(beat16)) {
+      for (const note of chords[chordIndex]) {
+        musicTone(note, when, .11, "sawtooth", .012);
+      }
+    }
+
+    if (beat16 % 2 === 1) {
+      const chord = chords[chordIndex];
+      musicTone(chord[(beat16 >> 1) % chord.length] + 12, when, .08, "triangle", .018);
+    }
+
+    if (melody[local] != null && beat16 % 2 === 0) {
+      musicTone(melody[local], when, .1, "square", .018);
+    }
+  }
+
+  function musicScheduler() {
+    if (!musicStarted || !audioCtx) return;
+    const secondsPerStep = (60 / 124) / 4;
+
+    while (musicNextTime < audioCtx.currentTime + .14) {
+      scheduleMusicStep(musicStep, musicNextTime);
+      musicStep = (musicStep + 1) % 64;
+      musicNextTime += secondsPerStep;
+    }
+  }
+
+  function startMusic() {
+    ensureAudio();
+    if (musicStarted) return;
+
+    musicStarted = true;
+    musicStep = 0;
+    musicNextTime = audioCtx.currentTime + .06;
+    musicTimer = setInterval(musicScheduler, 45);
+    musicScheduler();
+  }
+
+  function setMusicEnabled(enabled) {
+    musicEnabled = enabled;
+    ensureAudio();
+
+    const target = enabled ? .18 : .0001;
+    musicGain.gain.cancelScheduledValues(audioCtx.currentTime);
+    musicGain.gain.setTargetAtTime(target, audioCtx.currentTime, .035);
+
+    musicButton.textContent = enabled ? "🔊 BGM" : "🔇 BGM";
+    musicButton.setAttribute("aria-pressed", String(enabled));
+
+    if (enabled && !musicStarted) startMusic();
+  }
+
+  function burst(x, y, count, kind="sand") {
+    for (let i=0; i<count; i++) {
+      particles.push({
+        x, y,
+        vx: rand(-120, 120),
+        vy: rand(-150, 40),
+        life: rand(.3, .8),
+        max: .8,
+        r: rand(2, 6),
+        kind
+      });
+    }
+  }
+
+  function reset() {
+    player.y = 345;
+    player.ammo = 0;
+    player.hp = 5;
+    player.invuln = 0;
+    player.fireCooldown = 0;
+    obstacles.length = 0;
+    items.length = 0;
+    missiles.length = 0;
+    enemies.length = 0;
+    particles.length = 0;
+    worldSpeed = 330;
+    distance = 0;
+    score = 0;
+    spawnTimer = .7;
+    itemTimer = 1.6;
+    enemyTimer = 3;
+    updateHud();
+  }
+
+  function startGame() {
+    reset();
+    state = "playing";
+    overlay.classList.add("hidden");
+    message.innerHTML =
+      "古い赤い戦車で砂漠を走ろう！<br>ミサイルアイテムを集めると弾数が増えるよ。";
+    startButton.textContent = "ゲームスタート！";
+    ensureAudio();
+    if (musicEnabled) startMusic();
+    beep(330, .08, "square", .04, 220);
+  }
+
+  function gameOver() {
+    state = "gameover";
+    overlay.classList.remove("hidden");
+    overlay.querySelector("h1").textContent = "ゲームオーバー";
+    message.innerHTML =
+      `きろく：<strong>${Math.floor(distance)}m</strong><br>スコア：<strong>${score}</strong>`;
+    startButton.textContent = "もう一度！";
+    beep(190, .35, "sawtooth", .05, -100);
+  }
+
+  function updateHud() {
+    ammoEl.textContent = player.ammo;
+    hpEl.textContent = player.hp;
+    scoreEl.textContent = score;
+    distanceEl.textContent = Math.floor(distance);
+  }
+
+  function fire() {
+    if (state !== "playing" || player.ammo <= 0 || player.fireCooldown > 0) return;
+    player.ammo--;
+    player.fireCooldown = .24;
+    missiles.push({
+      x: player.x + player.w - 5,
+      y: player.y + 18,
+      w: 36,
+      h: 13,
+      vx: 690,
+      enemy: false
+    });
+    beep(230, .11, "sawtooth", .055, 260);
+    updateHud();
+  }
+
+  function damage() {
+    if (player.invuln > 0 || state !== "playing") return;
+    player.hp--;
+    player.invuln = 1.3;
+    shake = .35;
+    burst(player.x + 40, player.y + 35, 18, "fire");
+    beep(130, .18, "square", .06, -70);
+    updateHud();
+    if (player.hp <= 0) gameOver();
+  }
+
+  function spawnObstacle() {
+    const type = Math.random() < .55 ? "cactus" : "rock";
+    const h = type === "cactus" ? rand(62, 94) : rand(38, 58);
+    const w = type === "cactus" ? rand(36, 48) : rand(55, 78);
+    obstacles.push({
+      x: W + 30,
+      y: roadBottom - h - rand(0, 18),
+      w, h, type
+    });
+  }
+
+  function spawnItem() {
+    items.push({
+      x: W + 30,
+      y: rand(245, 390),
+      w: 44,
+      h: 44,
+      bob: rand(0, Math.PI * 2)
+    });
+  }
+
+  function spawnEnemy() {
+    enemies.push({
+      x: W + 70,
+      y: rand(300, 400),
+      w: 88,
+      h: 52,
+      hp: 1,
+      fire: rand(1.1, 2.2)
+    });
+  }
+
+  function update(dt) {
+    if (state !== "playing") return;
+
+    worldSpeed = Math.min(600, worldSpeed + dt * 5);
+    distance += dt * worldSpeed * .045;
+    player.fireCooldown = Math.max(0, player.fireCooldown - dt);
+    player.invuln = Math.max(0, player.invuln - dt);
+    shake = Math.max(0, shake - dt);
+
+    const move = 250 * dt;
+    if (keys.has("ArrowLeft") || keys.has("KeyA")) player.y -= move;
+    if (keys.has("ArrowRight") || keys.has("KeyD")) player.y += move;
+    player.y = clamp(player.y, roadTop + 42, roadBottom - player.h);
+
+    spawnTimer -= dt;
+    itemTimer -= dt;
+    enemyTimer -= dt;
+
+    if (spawnTimer <= 0) {
+      spawnObstacle();
+      spawnTimer = rand(.85, 1.45) * Math.max(.55, 390 / worldSpeed);
+    }
+    if (itemTimer <= 0) {
+      spawnItem();
+      itemTimer = rand(2.1, 3.5);
+    }
+    if (enemyTimer <= 0) {
+      spawnEnemy();
+      enemyTimer = rand(3.5, 5.4);
+    }
+
+    for (const o of obstacles) o.x -= worldSpeed * dt;
+    for (const it of items) { it.x -= worldSpeed * dt; it.bob += dt * 5; }
+    for (const m of missiles) m.x += m.vx * dt;
+    for (const e of enemies) {
+      e.x -= worldSpeed * .72 * dt;
+      e.fire -= dt;
+      if (e.fire <= 0 && e.x < W - 80 && e.x > player.x + 200) {
+        e.fire = rand(1.5, 2.6);
+        missiles.push({
+          x: e.x - 25,
+          y: e.y + 19,
+          w: 32,
+          h: 12,
+          vx: -430,
+          enemy: true
+        });
+        beep(170, .07, "square", .025, -40);
+      }
+    }
+
+    for (const p of particles) {
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vy += 280 * dt;
+      p.life -= dt;
+    }
+
+    for (const o of obstacles) {
+      if (!o.dead && rects(player, o)) {
+        o.dead = true;
+        damage();
+      }
+    }
+
+    for (const it of items) {
+      const box = { x: it.x, y: it.y + Math.sin(it.bob) * 7, w: it.w, h: it.h };
+      if (!it.dead && rects(player, box)) {
+        it.dead = true;
+        player.ammo++;
+        score += 25;
+        burst(it.x + 22, it.y + 22, 12, "spark");
+        beep(540, .09, "square", .04, 260);
+        updateHud();
+      }
+    }
+
+    for (const m of missiles) {
+      if (m.dead) continue;
+      if (m.enemy) {
+        if (rects(player, m)) {
+          m.dead = true;
+          damage();
+        }
+      } else {
+        for (const e of enemies) {
+          if (!e.dead && rects(m, e)) {
+            m.dead = true;
+            e.dead = true;
+            score += 100;
+            burst(e.x + 40, e.y + 24, 24, "fire");
+            beep(100, .2, "sawtooth", .06, 180);
+            updateHud();
+            break;
+          }
+        }
+        if (m.dead) continue;
+        for (const o of obstacles) {
+          if (!o.dead && rects(m, o)) {
+            m.dead = true;
+            o.dead = true;
+            score += 10;
+            burst(o.x + o.w/2, o.y + o.h/2, 14, "sand");
+            updateHud();
+            break;
+          }
+        }
+      }
+    }
+
+    for (const e of enemies) {
+      if (!e.dead && rects(player, e)) {
+        e.dead = true;
+        damage();
+      }
+    }
+
+    const clean = (arr, predicate) => {
+      for (let i=arr.length-1; i>=0; i--) {
+        if (predicate(arr[i])) arr.splice(i,1);
+      }
+    };
+    clean(obstacles, v => v.dead || v.x < -160);
+    clean(items, v => v.dead || v.x < -160);
+    clean(missiles, v => v.dead || v.x < -160 || v.x > W + 180);
+    clean(enemies, v => v.dead || v.x < -180);
+    clean(particles, v => v.life <= 0);
+
+    updateHud();
+  }
+
+  function roundedRect(x,y,w,h,r,fill) {
+    ctx.beginPath();
+    if (typeof ctx.roundRect === "function") {
+      ctx.roundRect(x,y,w,h,r);
+    } else {
+      const radius = Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2);
+      ctx.moveTo(x + radius, y);
+      ctx.arcTo(x + w, y, x + w, y + h, radius);
+      ctx.arcTo(x + w, y + h, x, y + h, radius);
+      ctx.arcTo(x, y + h, x, y, radius);
+      ctx.arcTo(x, y, x + w, y, radius);
+      ctx.closePath();
+    }
+    ctx.fillStyle = fill;
+    ctx.fill();
+  }
+
+  function drawTank(x, y, red=true, facing=1) {
+    ctx.save();
+    ctx.translate(x + (facing < 0 ? 88 : 0), y);
+    ctx.scale(facing, 1);
+
+    roundedRect(5, 34, 82, 20, 9, "#2a211a");
+    for (let i=0; i<5; i++) {
+      ctx.beginPath();
+      ctx.arc(17+i*14, 44, 7, 0, Math.PI*2);
+      ctx.fillStyle = "#76604a";
+      ctx.fill();
+      ctx.strokeStyle = "#1b140f";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+
+    roundedRect(12, 22, 64, 21, 6, red ? "#9f2419" : "#6b7130");
+    roundedRect(25, 8, 35, 24, 8, red ? "#c53121" : "#858b3e");
+    ctx.fillStyle = "#4a170f";
+    ctx.fillRect(54, 15, 42, 7);
+    ctx.fillStyle = "#d8b98a";
+    ctx.fillRect(96, 16, 8, 5);
+
+    ctx.fillStyle = red ? "#f06a42" : "#a9a956";
+    ctx.fillRect(18, 27, 12, 6);
+    ctx.fillStyle = "#ffe083";
+    ctx.fillRect(68, 27, 7, 7);
+    ctx.restore();
+  }
+
+  function drawCactus(o) {
+    roundedRect(o.x + o.w*.35, o.y, o.w*.3, o.h, 8, "#397a3d");
+    roundedRect(o.x, o.y + o.h*.35, o.w*.5, o.h*.22, 8, "#397a3d");
+    roundedRect(o.x + o.w*.5, o.y + o.h*.22, o.w*.5, o.h*.22, 8, "#397a3d");
+  }
+
+  function drawRock(o) {
+    ctx.beginPath();
+    ctx.moveTo(o.x, o.y+o.h);
+    ctx.lineTo(o.x+o.w*.15, o.y+o.h*.3);
+    ctx.lineTo(o.x+o.w*.55, o.y);
+    ctx.lineTo(o.x+o.w, o.y+o.h*.55);
+    ctx.lineTo(o.x+o.w*.88, o.y+o.h);
+    ctx.closePath();
+    ctx.fillStyle = "#805838";
+    ctx.fill();
+    ctx.fillStyle = "#a8784d";
+    ctx.fillRect(o.x+o.w*.32, o.y+o.h*.28, o.w*.25, o.h*.15);
+  }
+
+  function drawMissile(m) {
+    ctx.save();
+    ctx.translate(m.x, m.y);
+    if (m.vx < 0) {
+      ctx.translate(m.w, 0);
+      ctx.scale(-1,1);
+    }
+    ctx.fillStyle = m.enemy ? "#ff5a43" : "#e7e7df";
+    ctx.fillRect(5, 3, m.w-12, 7);
+    ctx.beginPath();
+    ctx.moveTo(m.w-7, 0);
+    ctx.lineTo(m.w, 6.5);
+    ctx.lineTo(m.w-7, 13);
+    ctx.closePath();
+    ctx.fillStyle = m.enemy ? "#9e0e09" : "#aa2c1f";
+    ctx.fill();
+    ctx.fillStyle = "#ffb234";
+    ctx.beginPath();
+    ctx.moveTo(5,3); ctx.lineTo(-8,0); ctx.lineTo(2,6.5); ctx.lineTo(-8,13); ctx.lineTo(5,10);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function draw() {
+    ctx.save();
+    if (shake > 0) ctx.translate(rand(-7,7), rand(-5,5));
+
+    const t = performance.now() * .0002;
+
+    const sky = ctx.createLinearGradient(0,0,0,H);
+    sky.addColorStop(0,"#4db6e8");
+    sky.addColorStop(.52,"#ffd58a");
+    sky.addColorStop(1,"#d78836");
+    ctx.fillStyle = sky;
+    ctx.fillRect(0,0,W,H);
+
+    ctx.fillStyle = "#ffe16c";
+    ctx.beginPath();
+    ctx.arc(790, 90, 46, 0, Math.PI*2);
+    ctx.fill();
+
+    ctx.fillStyle = "#c97831";
+    ctx.beginPath();
+    ctx.moveTo(0,220);
+    for (let x=0; x<=W; x+=80) {
+      ctx.lineTo(x, 170 + Math.sin(x*.013 + t*10)*30);
+    }
+    ctx.lineTo(W,310); ctx.lineTo(0,310); ctx.closePath(); ctx.fill();
+
+    ctx.fillStyle = "#e6a54b";
+    ctx.fillRect(0, roadTop, W, H-roadTop);
+
+    ctx.fillStyle = "#b96f31";
+    ctx.fillRect(0, roadTop+88, W, roadBottom-roadTop-70);
+
+    ctx.strokeStyle = "rgba(255,229,153,.6)";
+    ctx.lineWidth = 5;
+    ctx.setLineDash([34,28]);
+    ctx.lineDashOffset = -distance*3;
+    for (let y=roadTop+125; y<roadBottom-20; y+=80) {
+      ctx.beginPath();
+      ctx.moveTo(0,y);
+      ctx.lineTo(W,y);
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+
+    ctx.fillStyle = "#8c522b";
+    ctx.fillRect(0, roadBottom, W, H-roadBottom);
+
+    for (const o of obstacles) o.type==="cactus" ? drawCactus(o) : drawRock(o);
+
+    for (const it of items) {
+      const y = it.y + Math.sin(it.bob)*7;
+      ctx.fillStyle = "#fff0a2";
+      ctx.beginPath();
+      ctx.arc(it.x+22,y+22,22,0,Math.PI*2);
+      ctx.fill();
+      ctx.strokeStyle = "#d54d22";
+      ctx.lineWidth = 4;
+      ctx.stroke();
+      drawMissile({x:it.x+6,y:y+15,w:31,h:12,vx:1,enemy:false});
+    }
+
+    for (const e of enemies) drawTank(e.x,e.y,false,-1);
+    for (const m of missiles) drawMissile(m);
+
+    if (player.invuln <= 0 || Math.floor(player.invuln*12)%2===0) {
+      drawTank(player.x,player.y,true,1);
+    }
+
+    for (const p of particles) {
+      ctx.globalAlpha = Math.max(0, p.life / p.max);
+      ctx.fillStyle =
+        p.kind==="fire" ? (Math.random()<.5 ? "#ff5a2c" : "#ffd34a") :
+        p.kind==="spark" ? "#fff27a" : "#d7a05a";
+      ctx.beginPath();
+      ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    ctx.restore();
+  }
+
+  function loop(now) {
+    const dt = Math.min(.033, (now-last)/1000);
+    last = now;
+    update(dt);
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  addEventListener("keydown", e => {
+    if (["ArrowLeft","ArrowRight","Space","KeyA","KeyD"].includes(e.code)) e.preventDefault();
+    keys.add(e.code);
+    if (e.code === "Space" && !e.repeat) fire();
+  });
+  addEventListener("keyup", e => keys.delete(e.code));
+  addEventListener("blur", () => keys.clear());
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) keys.clear();
+  });
+
+  for (const b of touch.querySelectorAll("[data-key]")) {
+    const key = b.dataset.key;
+    const end = e => {
+      e.preventDefault();
+      keys.delete(key);
+      b.classList.remove("pressed");
+    };
+    b.addEventListener("pointerdown", e => {
+      e.preventDefault();
+      b.setPointerCapture?.(e.pointerId);
+      keys.add(key);
+      b.classList.add("pressed");
+    });
+    b.addEventListener("pointerup", end);
+    b.addEventListener("pointercancel", end);
+    b.addEventListener("lostpointercapture", end);
+  }
+
+  touch.querySelector("[data-fire]").addEventListener("pointerdown", e => {
+    e.preventDefault();
+    fire();
+    e.currentTarget.classList.add("pressed");
+    setTimeout(() => e.currentTarget.classList.remove("pressed"), 100);
+    if (navigator.vibrate) navigator.vibrate(12);
+  });
+
+  document.addEventListener("touchmove", e => {
+    if (e.target.closest(".wrap")) e.preventDefault();
+  }, { passive:false });
+
+  startButton.addEventListener("click", () => {
+    overlay.querySelector("h1").textContent = "Desert Tank Rush";
+    startGame();
+  });
+
+  musicButton.addEventListener("click", () => {
+    setMusicEnabled(!musicEnabled);
+    beep(musicEnabled ? 620 : 240, .06, "square", .025, musicEnabled ? 80 : -50);
+  });
+
+  updateHud();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

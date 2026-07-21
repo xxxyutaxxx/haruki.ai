@@ -244,6 +244,11 @@
       box-shadow: 9px 10px 0 var(--ink);
     }
 
+    .game-list {
+      display: grid;
+      gap: 34px;
+    }
+
     .game-art {
       position: relative;
       min-height: 305px;
@@ -365,6 +370,126 @@
     .coin.one { left: 20%; }
     .coin.two { right: 20%; bottom: 175px; }
 
+    .tank-art {
+      background: linear-gradient(#55bde9 0 42%, #f7c66e 42% 59%, #c97935 59% 100%);
+    }
+
+    .tank-sun {
+      position: absolute;
+      top: 35px;
+      right: 12%;
+      width: 62px;
+      height: 62px;
+      border-radius: 50%;
+      background: #ffe16c;
+      box-shadow: 0 0 0 12px rgba(255,225,108,.25);
+    }
+
+    .dune {
+      position: absolute;
+      left: -10%;
+      bottom: 43%;
+      width: 72%;
+      height: 70px;
+      border-radius: 50% 65% 0 0;
+      background: #e59d47;
+      transform: rotate(4deg);
+    }
+
+    .dune.two {
+      left: 43%;
+      bottom: 38%;
+      width: 75%;
+      background: #d88b3d;
+      transform: rotate(-3deg);
+    }
+
+    .tank-hero {
+      position: absolute;
+      left: 44%;
+      bottom: 47px;
+      width: 126px;
+      height: 83px;
+      transform: translateX(-50%) rotate(-3deg);
+    }
+
+    .tank-track {
+      position: absolute;
+      left: 5px;
+      bottom: 0;
+      width: 116px;
+      height: 31px;
+      border: 4px solid var(--ink);
+      border-radius: 999px;
+      background: repeating-linear-gradient(90deg, #40352c 0 13px, #796451 13px 22px);
+    }
+
+    .tank-body {
+      position: absolute;
+      left: 14px;
+      bottom: 22px;
+      width: 94px;
+      height: 34px;
+      border: 4px solid var(--ink);
+      border-radius: 10px 18px 8px 8px;
+      background: #a82b20;
+    }
+
+    .tank-turret {
+      position: absolute;
+      left: 40px;
+      bottom: 50px;
+      width: 48px;
+      height: 29px;
+      border: 4px solid var(--ink);
+      border-radius: 12px 14px 5px 5px;
+      background: #d1432f;
+    }
+
+    .tank-barrel {
+      position: absolute;
+      left: 82px;
+      bottom: 61px;
+      width: 49px;
+      height: 9px;
+      border: 3px solid var(--ink);
+      border-radius: 4px;
+      background: #7f251c;
+    }
+
+    .cactus-shape {
+      position: absolute;
+      right: 13%;
+      bottom: 47px;
+      width: 22px;
+      height: 89px;
+      border: 4px solid var(--ink);
+      border-radius: 999px 999px 8px 8px;
+      background: #3f9449;
+    }
+
+    .cactus-shape::before,
+    .cactus-shape::after {
+      content: "";
+      position: absolute;
+      width: 27px;
+      height: 13px;
+      border: 4px solid var(--ink);
+      background: #3f9449;
+    }
+
+    .cactus-shape::before {
+      top: 28px;
+      right: 12px;
+      border-radius: 999px 0 0 999px;
+    }
+
+    .cactus-shape::after {
+      top: 47px;
+      left: 12px;
+      border-radius: 0 999px 999px 0;
+    }
+
     .card-copy {
       display: flex;
       flex-direction: column;
@@ -471,11 +596,11 @@
 </head>
 <body>
   <header class="site-header">
-    <a class="logo" href="./" aria-label="Haruki.ai トップページ">
+    <a class="logo" href="./" aria-label="Haruki.ai home page">
       <span class="logo-mark" aria-hidden="true">H</span>
       <span>Haruki.ai</span>
     </a>
-    <a class="about-link" href="#works">作品をみる ↓</a>
+    <a class="about-link" href="#works">View works ↓</a>
   </header>
 
   <main>
@@ -495,10 +620,11 @@
     <section id="works" class="works" aria-labelledby="works-title">
       <div class="section-heading">
         <h2 id="works-title">Haruki's Works</h2>
-        <p class="section-note">あそびたい作品をえらんでね！</p>
+        <p class="section-note">Choose a game and play!</p>
       </div>
 
-      <article class="game-card">
+      <div class="game-list">
+        <article class="game-card">
         <div class="game-art" aria-hidden="true">
           <span class="cloud"></span>
           <span class="coin one"></span>
@@ -513,13 +639,38 @@
         <div class="card-copy">
           <span class="tag">ACTION GAME</span>
           <h3>赤帽子ヒーローの大冒険</h3>
-          <p class="game-description">敵を踏んで、アイテムを集めて、どこまでも進もう！ スマホの画面ボタンでも、パソコンのキーボードでも遊べます。</p>
-          <a class="play-button" href="games/red-hat-hero/">
+          <p class="game-description">Stomp enemies, collect power-ups, and run as far as you can. Play with a keyboard or on-screen controls.</p>
+          <a class="play-button" href="./games/red-hat-hero/">
             <span aria-hidden="true">▶</span>
             Play
           </a>
         </div>
-      </article>
+        </article>
+
+        <article class="game-card">
+          <div class="game-art tank-art" aria-hidden="true">
+            <span class="tank-sun"></span>
+            <span class="dune"></span>
+            <span class="dune two"></span>
+            <span class="tank-hero">
+              <span class="tank-track"></span>
+              <span class="tank-body"></span>
+              <span class="tank-turret"></span>
+              <span class="tank-barrel"></span>
+            </span>
+            <span class="cactus-shape"></span>
+          </div>
+          <div class="card-copy">
+            <span class="tag">RACING GAME</span>
+            <h3>Desert Tank Rush</h3>
+            <p class="game-description">Drive an old red tank across the desert, collect missiles, and defeat enemy tanks!</p>
+            <a class="play-button" href="./games/desert-tank-rush/">
+              <span aria-hidden="true">▶</span>
+              Play
+            </a>
+          </div>
+        </article>
+      </div>
     </section>
   </main>
 

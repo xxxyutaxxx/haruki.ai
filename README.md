@@ -9,6 +9,22 @@
 ## 現在の作品
 
 - [赤帽子ヒーローの大冒険](games/red-hat-hero/index.html)
+- [Desert Tank Rush](games/desert-tank-rush/index.html)
+
+## Games
+
+### Desert Tank Rush
+
+A desert racing game made by Haruki.
+
+- Drive an old red tank
+- Collect missiles
+- Avoid rocks and cacti
+- Defeat enemy tanks
+- Play on PC or smartphone
+
+Play:
+https://xxxyutaxxx.github.io/haruki.ai/games/desert-tank-rush/
 
 ## GitHub Pagesで公開する方法
 
@@ -56,6 +72,8 @@ games/
 ├── .nojekyll
 ├── README.md
 └── games/
+    ├── desert-tank-rush/
+    │   └── index.html
     └── red-hat-hero/
         └── index.html
 ```
