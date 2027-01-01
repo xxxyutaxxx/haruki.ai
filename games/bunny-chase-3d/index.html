@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>うさぎの おいかけっこ</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#23443e;color:#fff9df;font:700 16px system-ui,sans-serif;touch-action:manipulation}main{width:min(98vw,1080px);margin:auto;padding:10px 0 14px}header{display:flex;align-items:center;justify-content:space-between;gap:12px}h1{font-size:clamp(17px,3.4vw,26px);margin:4px 0 10px}button{border:0;background:#ffcf65;color:#493622;font:inherit;padding:11px 19px;border-radius:14px;box-shadow:0 4px #bd893a;cursor:pointer;touch-action:none}button:active{transform:translateY(3px);box-shadow:0 1px #bd893a}.hud{display:flex;gap:8px;margin:0 0 8px;align-items:stretch}.hud>div{background:#31574a;border-radius:12px;padding:8px 12px;flex:1;display:flex;flex-direction:column;justify-content:center;font-size:clamp(13px,2.6vw,17px)}.hud .wanted{background:#fff2bf;color:#5c3b26;flex:1.7;flex-direction:row;align-items:center;gap:8px}.wanted b{font-size:clamp(15px,3vw,19px)}#animal{font-size:clamp(28px,5vw,44px);line-height:1}section{position:relative;overflow:hidden;border-radius:20px;background:#9acfd2;box-shadow:0 5px #0b2823}canvas{width:100%;display:block;aspect-ratio:auto;touch-action:none}#labels{position:absolute;inset:0;pointer-events:none;height:100%}aside{position:absolute;inset:0;display:grid;place-items:center;background:transparent;padding:16px}aside[hidden]{display:none}.panel{width:min(100%,430px);background:#fff2c9;color:#3f5136;padding:20px;border:4px solid #e1ad56;border-radius:24px;text-align:center}.panel h2{font-size:clamp(21px,4vw,30px);margin:4px}.panel p{line-height:1.5;margin:10px 0 18px}#hint{margin:10px 0 8px;text-align:center;background:#31574a;padding:9px;border-radius:12px;min-height:42px;font-size:clamp(14px,3vw,18px)}#hint.warn{background:#ad503b;color:#fff}.controls{display:flex;align-items:center;justify-content:space-between;gap:10px}.dpad{display:grid;grid-template-columns:repeat(3,48px);grid-template-rows:repeat(2,40px);gap:5px}.dpad button{padding:0;background:#e7efc4;box-shadow:0 4px #789a62;font-size:22px}.help{font-size:14px;color:#e5e8c8;text-align:right;line-height:1.5}@media(min-width:700px) and (min-height:500px){main{width:min(98vw,1080px,calc((100dvh - 220px)*1.60))}}@media(max-width:550px){.hud>div{padding:6px 8px}.panel{padding:12px}.help{font-size:12px}main{width:96vw}.dpad{grid-template-columns:repeat(3,47px)}}
+</style></head><body><main><header><h1>🐰 うさぎの おいかけっこ</h1><button id="restart" aria-label="はじめから">↻</button></header><div class="hud"><div><span id="stage"></span><span id="count"></span></div><div class="wanted"><span id="animal"></span><div>さがす どうぶつ<br><b id="wanted"></b></div></div><div><span id="carrots"></span><span id="power"></span></div></div><section><canvas id="world" width="1200" height="750" aria-label="立体のゲーム画面"></canvas><canvas id="labels" width="1200" height="750" aria-hidden="true"></canvas><aside id="overlay"><div class="panel"><h2 id="title">どろぼうを つかまえろ！</h2><p id="message">さがす どうぶつを おぼえてね。木や家の「？」に近づくと、どろぼうがにげるよ！ ちがう動物はつかまえないでね。</p><button id="next">あそぶ！</button></div></aside></section><p id="hint">木や家の近くを さがそう！</p><div class="controls"><div class="dpad"><span></span><button data-key="ArrowUp" aria-label="うえ">▲</button><span></span><button data-key="ArrowLeft" aria-label="ひだり">◀</button><button data-key="ArrowDown" aria-label="した">▼</button><button data-key="ArrowRight" aria-label="みぎ">▶</button></div><div class="help">タッチした場所へ すすむよ<br>キーボードでも あそべるよ<br>🥕 にんじんで 5びょう ダッシュ！</div></div></main>
+<script>
+'use strict';
+const $=s=>document.querySelector(s),c=$('#world'),labels=$('#labels'),g=labels.getContext('2d'),keys=new Set();
+const animals=[['🦊','きつね'],['🐱','ねこ'],['🐻','くま'],['🐵','さる'],['🐶','いぬ'],['🐭','ねずみ'],['🐼','パンダ'],['🐷','ぶた'],['🐨','コアラ'],['🐯','とら']];
+let level=0,W,H,p,foes,innocents,places,food,target,boost,stun,grace,done,active,t=0,last=0,city,kind,carrots,notice,noticeTime;
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),rnd=n=>Math.random()*n,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function shuffle(a){for(let i=a.length-1;i>0;i--){let j=Math.floor(rnd(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function init(){
+ level++;city=level%2===0;W=660+42*Math.min(level-1,12);H=540+34*Math.min(level-1,12);kind=animals[(level-1)%animals.length];p={x:W/2,y:H-32};places=[];food=[];target=null;boost=stun=grace=0;done=false;active=true;carrots=0;notice='';noticeTime=0;keys.clear();
+ let candidates=[];for(let y=75;y<H-85;y+=112)for(let x=65;x<W-55;x+=112){if(city&&(Math.abs(x-W*.5)<65||Math.abs(y-H*.49)<61))continue;candidates.push({x:x+rnd(10),y:y+rnd(10)});}
+ places=shuffle(candidates).slice(0,Math.min(candidates.length,10+level*2)).map((a,i)=>({...a,house:city||i%3===0,checked:false}));
+ let n=Math.min(12,level,places.length);
+ foes=places.slice(0,n).map(h=>({x:h.x,y:h.y,home:h,state:'hidden',age:0,phase:rnd(7)}));
+ innocents=Array.from({length:Math.min(7,level+2)},(_,i)=>{let s=animals.filter(a=>a!==kind)[(i+level)%9];return {x:48+(i+.5)*(W-96)/Math.min(7,level+2),y:H-125-(i%2)*55,kind:s,phase:rnd(7),cool:0}});
+ for(let i=0;i<Math.min(9,4+level);i++)food.push({x:45+(i+.5)*(W-90)/Math.min(9,4+level),y:i%2?H*.47:H*.75});
+ $('#stage').textContent='ステージ '+level+' '+(city?'🏘️ まち':'🌳 もり');$('#animal').textContent=kind[0];$('#wanted').textContent=kind[1];$('#overlay').hidden=true;arrange();makeWorld();hud();
+}
+function modal(a,b,btn){active=false;$('#title').textContent=a;$('#message').textContent=b;$('#next').textContent=btn;$('#overlay').hidden=false}
+function hud(){
+ $('#count').textContent='あと '+foes.length+' ひき';$('#carrots').textContent='🥕 '+carrots+' 本';$('#power').textContent=stun>0?'おやすみ '+Math.ceil(stun)+'秒':boost>0?'ダッシュ '+Math.ceil(boost)+'秒':'げんき！';
+ let h=$('#hint');h.classList.toggle('warn',stun>0);h.textContent=stun>0?'ちがう どうぶつだ！ '+Math.ceil(stun)+'びょう うごけない':done?'ぜんいん つかまえた！':noticeTime>0?notice:boost>0?'にんじんパワー！ いまがチャンス！':foes.some(a=>a.state!=='hidden')?'にげる '+kind[1]+' を おいかけよう！':'木や家の「？」に ちかづこう！';
+}
+let route=[],routeGoal=null;
+function walkable(x,y){return x>=23&&x<=W-23&&y>=23&&y<=H-23&&!places.some(h=>Math.hypot(x-h.x,y-h.y)<(h.house?43:24))}
+function pathTo(a,b){
+ let grid=20,nx=Math.floor(W/grid),ny=Math.floor(H/grid),start=[Math.round(a.x/grid),Math.round(a.y/grid)],end=[Math.round(b.x/grid),Math.round(b.y/grid)],id=(x,y)=>y*(nx+1)+x;
+ const valid=(x,y)=>x>=0&&x<=nx&&y>=0&&y<=ny&&walkable(x*grid,y*grid);
+ function near(q){let best=null,d=Infinity;for(let y=Math.max(0,q[1]-3);y<=Math.min(ny,q[1]+3);y++)for(let x=Math.max(0,q[0]-3);x<=Math.min(nx,q[0]+3);x++)if(valid(x,y)){let z=Math.hypot(x-q[0],y-q[1]);if(z<d){best=[x,y];d=z}}return best}
+ start=near(start);end=near(end);if(!start||!end)return[b];let queue=[start],prev=new Map([[id(...start),null]]);
+ for(let i=0;i<queue.length;i++){let [x,y]=queue[i];if(x===end[0]&&y===end[1]){let out=[];let q=[x,y];while(q){out.push({x:q[0]*grid,y:q[1]*grid});q=prev.get(id(...q))}out.reverse();return [...out,{x:b.x,y:b.y}]}
+ for(let [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]){let u=x+dx,v=y+dy;if(!valid(u,v)||prev.has(id(u,v))||dx&&dy&&(!valid(x+dx,y)||!valid(x,y+dy)))continue;prev.set(id(u,v),[x,y]);queue.push([u,v])}}
+ return[b]
+}
+function setGoal(b){target=b;route=pathTo(p,b);routeGoal=b}
+function move(a,dx,dy,s){let d=Math.hypot(dx,dy);if(d<.01)return;let k=Math.min(1,s/d),nx=clamp(a.x+dx*k,23,W-23),ny=clamp(a.y+dy*k,23,H-23);a.walk=true;
+ if(a.state==='returning'){a.x=nx;a.y=ny;return}
+ function valid(x,y){return !places.some(h=>Math.hypot(x-h.x,y-h.y)<(h.house?38:19))}
+ if(valid(nx,ny)){a.x=nx;a.y=ny}else if(valid(nx,a.y))a.x=nx;else if(valid(a.x,ny))a.y=ny;else if(a!==p){let h=places.find(h=>Math.hypot(a.x-h.x,a.y-h.y)<(h.house?45:26));if(h){let ang=Math.atan2(a.y-h.y,a.x-h.x)+.22;a.x=clamp(h.x+Math.cos(ang)*(h.house?42:23),23,W-23);a.y=clamp(h.y+Math.sin(ang)*(h.house?42:23),23,H-23)}}
+}
+function aim(e){if(!active||stun>0)return;let b=c.getBoundingClientRect(),sx=(e.clientX-b.left)*c.width/b.width,sy=(e.clientY-b.top)*c.height/b.height;let hit=[...foes.filter(a=>a.state!=='hidden'),...innocents,...food].find(a=>{let q=project(a.x,food.includes(a)?14:35,a.y);return Math.hypot(q.x-sx,q.y-sy)<20});if(hit){setGoal({x:hit.x,y:hit.y});return}let h=places.find(h=>{let q=project(h.x,h.house?(city?84:66):81,h.y);return Math.hypot(q.x-sx,q.y-sy)<28});setGoal(h?{x:clamp(h.x+(p.x-h.x)/Math.max(1,dist(p,h))*50,23,W-23),y:clamp(h.y+(p.y-h.y)/Math.max(1,dist(p,h))*50,23,H-23)}:unproject(sx,sy))}
+c.onpointerdown=aim;c.onpointermove=e=>{if(e.buttons)aim(e)};
+window.onkeydown=e=>{if(e.key.startsWith('Arrow')){e.preventDefault();keys.add(e.key);target=null}};
+window.onkeyup=e=>keys.delete(e.key);window.onblur=()=>keys.clear();
+document.querySelectorAll('[data-key]').forEach(b=>{let k=b.dataset.key;b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);target=null;keys.add(k)};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>keys.delete(k)});
+$('#next').onclick=()=>{if(done)init();else{active=true;$('#overlay').hidden=true}};
+$('#restart').onclick=()=>{level=0;init();modal('どろぼうを つかまえろ！','さがす どうぶつを おぼえてね。木や家の「？」に近づこう！','あそぶ！')};
+function step(dt){
+ if(!active)return;boost=Math.max(0,boost-dt);stun=Math.max(0,stun-dt);grace=Math.max(0,grace-dt);noticeTime=Math.max(0,noticeTime-dt);
+ if(stun===0){let dx=Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft')),dy=Number(keys.has('ArrowDown'))-Number(keys.has('ArrowUp'));if(dx||dy){target=null;let u=dx,v=dy;dx=u*CX+v*CZ;dy=-u*CZ+v*CX}else if(target){if(routeGoal!==target){route=pathTo(p,target);routeGoal=target}while(route.length&&dist(p,route[0])<9)route.shift();let dest=route[0]||target;dx=dest.x-p.x;dy=dest.y-p.y;if(!route.length&&Math.hypot(dx,dy)<5){target=null;dx=dy=0}}move(p,dx,dy,dt*(boost>0?330:200));food=food.filter(a=>{if(dist(a,p)>28)return true;boost=5;carrots++;return false})}
+ for(let a of innocents){a.cool=Math.max(0,a.cool-dt);let d=dist(a,p);let steer=d<70?Math.atan2(a.y-p.y,a.x-p.x):a.phase+Math.sin(t*.7+a.phase)*1.6;move(a,Math.cos(steer),Math.sin(steer),dt*(a.cool>0?100:36))}
+ if(stun===0&&grace===0){let a=innocents.find(a=>a.cool===0&&dist(a,p)<28);if(a){stun=3;grace=5;target=null;keys.clear();a.cool=5;boost=0;notice='';}}
+ for(let h of places)if(dist(h,p)<61)h.checked=true;
+ for(let a of foes){
+  if(a.state==='hidden'){
+   if(dist(a.home,p)<65){a.state='running';a.age=0;a.home.checked=true;let ang=Math.atan2(a.home.y-p.y,a.home.x-p.x);a.x=clamp(a.home.x+Math.cos(ang)*48,23,W-23);a.y=clamp(a.home.y+Math.sin(ang)*48,23,H-23);notice='みつけた！ '+kind[1]+' が にげた！';noticeTime=2}
+   continue;
+  }
+  a.age+=dt;let d=dist(a,p);
+  if(a.state==='returning'){
+   if(d<115){a.state='running';a.age=0}
+   else{move(a,a.home.x-a.x,a.home.y-a.y,dt*145);if(dist(a,a.home)<5){a.state='hidden';a.home.checked=false;continue}}
+  }
+  if(a.state==='running'){
+   let dx=a.x-p.x,dy=a.y-p.y,mag=Math.hypot(dx,dy)||1;
+   let edgeX=a.x<46?1:a.x>W-46?-1:0,edgeY=a.y<53?1:a.y>H-46?-1:0;
+   move(a,dx/mag+edgeX*2+Math.sin(t*3+a.phase)*.38,dy/mag+edgeY*2+Math.cos(t*3+a.phase)*.38,dt*Math.min(182,145+level*4));
+   if(a.age>4&&d>220){let free=places.filter(h=>!foes.some(f=>f!==a&&f.home===h)&&dist(h,p)>150);if(free.length){a.home=free.sort((h,j)=>dist(a,h)-dist(a,j))[0];a.state='returning'}}
+  }
+ }
+ if(stun===0){foes=foes.filter(a=>{if(a.state==='hidden'||dist(a,p)>=32)return true;notice='つかまえた！';noticeTime=2;return false})}
+ if(!foes.length){done=true;modal('🎉 コンプリート！','つぎは '+(city?'もり':'まち')+'！ '+Math.min(12,level+1)+'ひきの どろぼうを さがそう！','つぎのステージ')}
+ hud();
+}
+
+// Orthographic 3D renderer: fixed camera, x/z-plane gameplay.
+const CX=.83,CZ=Math.sqrt(1-CX*CX),S=.63,C=Math.sqrt(1-S*S);
+let scale=1,offsetY=0,worldMesh,terrainMesh,models={},gl,program,loc,failed=false,software=false,scenery=[];
+const rgb=h=>[parseInt(h.slice(1,3),16)/255,parseInt(h.slice(3,5),16)/255,parseInt(h.slice(5,7),16)/255];
+function camera(){scale=Math.min((c.width-75)/(CX*W+CZ*H+25),(c.height-44)/(S*(CZ*W+CX*H)+100));offsetY=10*scale}
+function project(x,y,z){let a=x-W/2,b=z-H/2;return{x:c.width/2+scale*(CX*a-CZ*b),y:c.height/2+offsetY+scale*(S*(CZ*a+CX*b)-C*y)}}
+function unproject(x,y){let u=(x-c.width/2)/scale,v=(y-c.height/2-offsetY)/(S*scale);let a={x:clamp(W/2+CX*u+CZ*v,23,W-23),y:clamp(H/2-CZ*u+CX*v,23,H-23)};let h=places.find(h=>dist(h,a)<(h.house?43:26));if(h){let d=Math.max(1,dist(h,p));a={x:h.x+(p.x-h.x)/d*48,y:h.y+(p.y-h.y)/d*48}}return a}
+function arrange(){for(let a of [...innocents,...food]){for(let i=0;i<15&&places.some(h=>dist(h,a)<(h.house?53:34));i++){a.x=25+rnd(W-50);a.y=25+rnd(H-50)}}camera()}
+function startGL(){
+ gl=c.getContext('webgl',{alpha:false,antialias:true});if(!gl){software=true;return}
+ const shader=(type,src)=>{let sh=gl.createShader(type);gl.shaderSource(sh,src);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));return sh};
+ program=gl.createProgram();
+ gl.attachShader(program,shader(gl.VERTEX_SHADER,`attribute vec3 aPos;attribute vec3 aNormal;attribute vec3 aColor;uniform vec3 uMove;uniform vec3 uCamera;uniform vec2 uScale;uniform float uOffset;varying vec3 vCol;void main(){vec3 p=aPos+uMove-vec3(uCamera.x,0.,uCamera.y);float u=.83*p.x-.5577634*p.z;float v=.63*(.5577634*p.x+.83*p.z)-.7765951*p.y;float depth=.7765951*(.5577634*p.x+.83*p.z)+.63*p.y;gl_Position=vec4(u*uScale.x,-v*uScale.y-uOffset,-depth/3000.,1.);float l=max(0.,dot(normalize(aNormal),normalize(vec3(-.55,1.,.35))));vCol=aColor*(.68+.36*l);}`));
+ gl.attachShader(program,shader(gl.FRAGMENT_SHADER,`precision mediump float;varying vec3 vCol;void main(){gl_FragColor=vec4(vCol,1.);}`));
+ gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));gl.useProgram(program);
+ loc={};for(let n of ['aPos','aNormal','aColor'])loc[n]=gl.getAttribLocation(program,n);for(let n of ['uMove','uCamera','uScale','uOffset'])loc[n]=gl.getUniformLocation(program,n);
+ gl.enable(gl.DEPTH_TEST);gl.clearColor(.65,.83,.83,1);
+}
+class Mesh{
+ constructor(){this.v=[]}
+ tri(a,b,c,color,n){if(!n){let u=b.map((v,i)=>v-a[i]),w=c.map((v,i)=>v-a[i]);n=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]];let d=Math.hypot(...n)||1;n=n.map(v=>v/d)}for(let p of [a,b,c])this.v.push(...p,...n,...color)}
+ quad(a,b,c,d,col,n){this.tri(a,b,c,col,n);this.tri(a,c,d,col,n)}
+ box(x,y,z,w,h,d,col){let a=x-w/2,b=x+w/2,f=z-d/2,k=z+d/2,T=y+h,R=rgb(col);this.quad([a,T,f],[a,T,k],[b,T,k],[b,T,f],R,[0,1,0]);this.quad([a,y,k],[b,y,k],[b,T,k],[a,T,k],R,[0,0,1]);this.quad([b,y,f],[a,y,f],[a,T,f],[b,T,f],R,[0,0,-1]);this.quad([b,y,k],[b,y,f],[b,T,f],[b,T,k],R,[1,0,0]);this.quad([a,y,f],[a,y,k],[a,T,k],[a,T,f],R,[-1,0,0])}
+ ball(x,y,z,rx,ry,rz,col,steps=10){let R=rgb(col);let P=(i,j)=>{let a=Math.PI*i/steps,b=2*Math.PI*j/(steps*2);return[x+rx*Math.sin(a)*Math.cos(b),y+ry*Math.cos(a),z+rz*Math.sin(a)*Math.sin(b)]};for(let i=0;i<steps;i++)for(let j=0;j<steps*2;j++){let a=P(i,j),b=P(i+1,j),c=P(i+1,j+1),d=P(i,j+1);let m=[(a[0]+b[0]+c[0]+d[0])/4-x,(a[1]+b[1]+c[1]+d[1])/4-y,(a[2]+b[2]+c[2]+d[2])/4-z];let n=[m[0]/(rx*rx),m[1]/(ry*ry),m[2]/(rz*rz)],l=Math.hypot(...n)||1;this.quad(a,b,c,d,R,n.map(v=>v/l))}}
+ roof(x,y,z,w,d,h,col){let a=x-w/2,b=x+w/2,f=z-d/2,k=z+d/2,R=rgb(col);this.quad([a,y,f],[a,y,k],[x,y+h,k],[x,y+h,f],R,[-.65,.76,0]);this.quad([x,y+h,f],[x,y+h,k],[b,y,k],[b,y,f],R,[.65,.76,0]);this.tri([a,y,k],[b,y,k],[x,y+h,k],R,[0,0,1]);this.tri([b,y,f],[a,y,f],[x,y+h,f],R,[0,0,-1])}
+ upload(){if(software)return sprite(this.v);if(failed)return null;let b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(this.v),gl.STATIC_DRAW);return {b,count:this.v.length/9}}
+}
+function plant(m,x,z,i){m.ball(x+7,.2,z-5,24,.3,16,'#7aa454',8);let h=23+i%4*5;m.box(x,0,z,8,h+11,8,'#815e3f');m.ball(x,h+22,z,22,29,22,['#659e50','#8ab65a','#477e43','#9ebd4f'][i%4],8);m.ball(x-13,h+17,z+5,15,19,16,'#77a756',7);m.ball(x+12,h+28,z-7,15,18,15,'#99bf58',7)}
+function house(m,h,i){let x=h.x,z=h.y,w=61,d=57,ht=city?38+i%3*8:35;let walls=['#f5d6a1','#eab69c','#e6dcbd','#a7ced1','#edd18d'],roofs=['#d77e58','#a75645','#698da8','#aa758d'];m.box(x,0,z,w+12,3,d+12,'#b9b59b');m.box(x,3,z,w,ht,d,walls[i%5]);m.box(x,3,z,w+1,5,d+1,'#cbc0a2');m.roof(x,ht+3,z,w+12,d+11,23,roofs[i%4]);m.box(x+16,ht+13,z-14,9,20,10,'#a76d53');
+ m.box(x,3,z+d/2+.8,15,23,2,'#916b4a');m.ball(x+5,14,z+d/2+2,1.7,1.7,1.7,'#ffcc75',5);
+ for(let v of [-20,20]){m.box(x+v,ht*.50,z+d/2+1,13,14,3,'#fff3ce');m.box(x+v,ht*.50+2,z+d/2+3,9,10,1,'#6c9ca6');m.box(x+v,ht*.50+2,z+d/2+4,1.8,10,1,'#fff3ce')}
+ m.box(x+w/2+1,ht*.5,z,3,15,15,'#fff2cb');m.box(x+w/2+3,ht*.5+2,z,1,11,11,'#739ba9');m.box(x,0,z+d/2+9,21,3,14,'#e2c79b');
+ m.ball(x-30,7,z+d/2+8,9,9,9,'#6d9e56',7);m.ball(x+28,7,z+d/2+8,8,10,9,'#91ad58',7)
+}
+function makeWorld(){if(failed)return;scenery=[];let m=new Mesh();m.box(W/2,-36,H/2,W,32,H,'#b58d61');m.box(W/2,-5,H/2,W,5,H,city?'#b7ce7a':'#98c46b');if(software){terrainMesh=m.upload();m=new Mesh()}
+ // outer water ripples, raised island shore
+ for(let i=0;i<13;i++){let x=(i*92)%W,z=i%2?-33:H+28;m.box(x,-28,z,47+i%3*12,1.3,3,'#c2e1db')}
+ for(let i=0;i<4;i++){let x=i%2?W+21:-21,z=i<2?H*.19:H*.80;m.box(x,-30,z,25,12,26,'#b88e63');m.box(x,-18,z,25,3,26,'#93b96a');m.ball(x,-8,z,8,8,8,'#82b160',6)}
+ if(city){let road='#7f9293';m.box(W*.5,.05,H/2,66,1,H,road);m.box(W/2,.06,H*.49,W,1,64,road);for(let y=15;y<H;y+=44)m.box(W*.5,1.2,y,2.7,.5,20,'#e8e4be');for(let x=15;x<W;x+=44)m.box(x,1.25,H*.49,20,.5,2.7,'#e8e4be');for(let v of [-1,1]){m.box(W*.5+v*37,.1,H/2,8,2,H,'#dfd5b5');m.box(W/2,.1,H*.49+v*36,W,2,8,'#dfd5b5')}}
+ else{
+  for(let i=0;i<45;i++){let x=i*W/45,x2=(i+1)*W/45,z=H*.52+Math.sin(i*.18)*H*.20,z2=H*.52+Math.sin((i+1)*.18)*H*.20;m.quad([x,1,z-21],[x,1,z+21],[x2,1,z2+21],[x2,1,z2-21],rgb('#d9c798'),[0,1,0])}
+  // blue creek along island edge, with rounded banks and stepping stones
+  for(let i=0;i<18;i++){let z=10+i*(H-20)/17,x=12+7*Math.sin(i*.7);m.ball(x,0,z,15,1,22,'#85c9d0',6)}
+ }
+ if(!software)places.forEach((h,i)=>h.house?house(m,h,i):plant(m,h.x,h.y,i));
+ for(let i=0;i<90;i++){let x=18+(i*137.4)%(W-36),z=18+(i*67.3)%(H-36);if(places.some(h=>dist(h,{x,y:z})<47)||city&&(Math.abs(x-W*.5)<49||Math.abs(z-H*.49)<49))continue;let r=3+i%4;m.ball(x,r*.4,z,r,r*.5,r,'#80ae54',5);if(i%3===0){let co=['#f5c663','#e8a3a8','#eee4c5'][Math.floor(i/3)%3];for(let j=0;j<5;j++){let a=j*1.2566;m.ball(x+3*Math.cos(a),4,z+3*Math.sin(a),2.4,1.8,2.4,co,4)}m.ball(x,5,z,2,1.5,2,'#f4c65e',5)}}
+ if(worldMesh&&!software)gl.deleteBuffer(worldMesh.b);worldMesh=m.upload();
+ if(software){places.forEach((h,i)=>{let mesh=new Mesh();h.house?house(mesh,{x:0,y:0},i):plant(mesh,0,0,i);scenery.push({x:h.x,y:h.y,mesh:mesh.upload()})});models={};for(let k of new Set([10,animals.indexOf(kind),...innocents.map(a=>animals.indexOf(a.kind))]))models[k]=creature(k);models.carrot=carrotModel()}
+
+}
+function creature(k){
+ let m=new Mesh(),color=['#dd8c42','#e3b877','#895e43','#a9774f','#d9b894','#a7a5a0','#f3eee1','#e6a0aa','#a1b8b7','#e6a14e','#fff7e8'][k],cream=k===10?'#fff9ed':k===2?'#bd9572':k===7?'#f5b8be':'#f6e3c6',dark='#322e2a';
+ // model forward is +z; rotate to face the camera in mesh coordinates.
+ m.ball(0,15,0,13,17,11,color,9);m.ball(0,16,8,9,12,5,cream,8);m.ball(0,33,2,17,15,14,color,10);
+ for(let v of [-1,1]){
+  m.ball(v*8,5,5,7,5,9,color,7);m.ball(v*12,14,5,5,9,6,color,7);
+  if(k===10){m.ball(v*8,54,0,5,20,5,color,9);m.ball(v*8,54,4,2.5,15,2.1,'#efaebc',8)}
+  else if(k===0||k===1||k===9){m.ball(v*12,46,0,6.5,11,5,color,8);m.ball(v*12,46,4,3,6,2,k===0?'#593d34':'#e9a5a0',7)}
+  else{m.ball(v*15,42,0,k===4?6:8,k===4?13:8,6,k===6?'#3c3939':k===4?'#876447':color,8);m.ball(v*15,42,5,4,4,2,cream,6)}
+  if(k===6)m.ball(v*7,34,14,6,7,2.3,'#383c3c',7);
+  m.ball(v*7,35,14,2.6,3.5,2.1,dark,7);m.ball(v*7-.6,36.3,15.7,1,1,1,'#fff7e5',5)
+ }
+ m.ball(0,27,13,9,6,5,cream,8);m.ball(0,30,17,k===7?6:3.5,k===7?4:2.8,3.3,k===10?'#e38e9a':k===7?'#bf7386':dark,7);
+ m.ball(0,13,-10,k===0?9:6,k===0?13:6,k===0?12:6,color,7);
+ if(k===10)m.box(0,22,0,23,5,21,'#e36a52');
+ // rotate face toward camera
+ for(let i=0;i<m.v.length;i+=9){for(let j of [0,3]){let x=m.v[i+j],z=m.v[i+j+2];m.v[i+j]=CX*x+CZ*z;m.v[i+j+2]=-CZ*x+CX*z}}
+ return m.upload()
+}
+function carrotModel(){let m=new Mesh();m.ball(0,10,0,7,12,7,'#ee903b',8);m.ball(-3,22,0,3,8,3,'#6b9c45',6);m.ball(4,22,1,3,7,3,'#87b451',6);return m.upload()}
+function drawMesh(m,x=0,y=0,z=0){if(!m)return;gl.bindBuffer(gl.ARRAY_BUFFER,m.b);for(let [n,o] of [['aPos',0],['aNormal',12],['aColor',24]]){gl.enableVertexAttribArray(loc[n]);gl.vertexAttribPointer(loc[n],3,gl.FLOAT,false,36,o)}gl.uniform3f(loc.uMove,x,y,z);gl.drawArrays(gl.TRIANGLES,0,m.count)}
+function marker(x,y,text,bg,fg,size=15){g.beginPath();g.arc(x,y,size,0,Math.PI*2);g.fillStyle=bg;g.fill();g.lineWidth=2;g.strokeStyle='#fff6d9';g.stroke();g.fillStyle=fg;g.font='bold '+size*1.18+'px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText(text,x,y+1)}
+function render(){
+ if(software){renderSoftware();drawMarkers();return}
+ if(failed){g.fillStyle='#21443d';g.fillRect(0,0,labels.width,labels.height);g.font='26px system-ui';g.fillStyle='white';g.textAlign='center';g.fillText('このブラウザでは3D表示を利用できません',600,375);return}
+ gl.viewport(0,0,c.width,c.height);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniform3f(loc.uCamera,W/2,H/2,0);gl.uniform2f(loc.uScale,2*scale/c.width,2*scale/c.height);gl.uniform1f(loc.uOffset,2*offsetY/c.height);drawMesh(worldMesh);
+ for(let a of food)drawMesh(models.carrot,a.x,2+2*Math.sin(t*3+a.x),a.y);
+ for(let a of innocents)drawMesh(models[animals.indexOf(a.kind)],a.x,Math.abs(Math.sin(t*7+a.phase))*2,a.y);
+ for(let a of foes)if(a.state!=='hidden')drawMesh(models[animals.indexOf(kind)],a.x,Math.abs(Math.sin(t*12+a.phase))*3,a.y);
+ drawMesh(models[10],p.x,stun?0:p.walk?Math.abs(Math.sin(t*13))*4:0,p.y);
+ g.clearRect(0,0,labels.width,labels.height);drawMarkers();
+}
+function drawMarkers(){
+ for(let h of places){let q=project(h.x,h.house?(city?84:66):81,h.y);marker(q.x,q.y,h.checked?'✓':'?',h.checked?'#5f9566':'#f3ce72',h.checked?'white':'#604b35',13)}
+ // The opaque player marker makes it easy to find the bunny even behind a tall tree.
+ let q=project(p.x,78,p.y);marker(q.x,q.y,stun?'!':boost?'⚡':'🐰',stun?'#d87159':'#fff0bc','#503e37',17);
+ for(let a of innocents)if(dist(a,p)<95){let q=project(a.x,64,a.y);marker(q.x,q.y,a.kind[0],'#e8edc7','#523f37',13)}
+ for(let a of foes)if(a.state!=='hidden'){let q=project(a.x,64,a.y);marker(q.x,q.y,'!', '#dd8359','#fff',13)}
+ p.walk=false;
+}
+function sprite(v){
+ // Same 3D meshes and orthographic camera, rasterized as cached sprites.
+ const pts=[],faces=[];let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
+ let light=[-.55,1,.35],ll=Math.hypot(...light);
+ for(let i=0;i<v.length;i+=27){
+  let n=[v[i+3],v[i+4],v[i+5]],dot=n[0]*CZ*C+n[1]*S+n[2]*CX*C;
+  if(dot<-.025)continue;
+  let p=[],depth=0;
+  for(let j=0;j<3;j++){let k=i+j*9,x=v[k],y=v[k+1],z=v[k+2],u=scale*(CX*x-CZ*z),w=scale*(S*(CZ*x+CX*z)-C*y);p.push([u,w]);minX=Math.min(minX,u);maxX=Math.max(maxX,u);minY=Math.min(minY,w);maxY=Math.max(maxY,w);depth+=C*(CZ*x+CX*z)+S*y}
+  let l=.68+.36*Math.max(0,(n[0]*light[0]+n[1]*light[1]+n[2]*light[2])/ll);let col=v.slice(i+6,i+9).map(x=>Math.min(255,Math.round(x*l*255)));
+  faces.push({p,depth,col:'rgb('+col.join(',')+')'})
+ }
+ let out=document.createElement('canvas');out.width=Math.max(1,Math.ceil(maxX-minX+4));out.height=Math.max(1,Math.ceil(maxY-minY+4));let ctx=out.getContext('2d');ctx.translate(-minX+2,-minY+2);ctx.lineWidth=.6;ctx.lineJoin='round';
+ faces.sort((a,b)=>a.depth-b.depth);for(let f of faces){ctx.fillStyle=f.col;ctx.strokeStyle=f.col;ctx.beginPath();ctx.moveTo(...f.p[0]);ctx.lineTo(...f.p[1]);ctx.lineTo(...f.p[2]);ctx.closePath();ctx.fill();ctx.stroke()}
+ return {out,x:minX-2,y:minY-2}
+}
+function drawSprite(m,x,y,z){if(!m)return;let q=project(x,y,z);g.drawImage(m.out,q.x+m.x,q.y+m.y)}
+function renderSoftware(){
+ g.fillStyle='#a8d4d4';g.fillRect(0,0,labels.width,labels.height);drawSprite(terrainMesh,0,0,0);drawSprite(worldMesh,0,0,0);
+ let items=scenery.map(a=>({...a,dy:0}));
+ for(let a of food)items.push({x:a.x,y:a.y,dy:2+2*Math.sin(t*3+a.x),mesh:models.carrot});
+ for(let a of innocents)items.push({x:a.x,y:a.y,dy:Math.abs(Math.sin(t*7+a.phase))*2,mesh:models[animals.indexOf(a.kind)]});
+ for(let a of foes)if(a.state!=='hidden')items.push({x:a.x,y:a.y,dy:Math.abs(Math.sin(t*12+a.phase))*3,mesh:models[animals.indexOf(kind)]});
+ items.push({x:p.x,y:p.y,dy:stun?0:p.walk?Math.abs(Math.sin(t*13))*4:0,mesh:models[10]});
+ items.sort((a,b)=>(a.x-b.x)*CZ+(a.y-b.y)*CX);
+ for(let a of items)drawSprite(a.mesh,a.x,a.dy,a.y)
+}
+function frame(now){let dt=Math.min(.045,(now-last)/1000||0);last=now;t+=dt;step(dt);render();requestAnimationFrame(frame)}
+try{startGL();if(!failed&&!software){for(let k=0;k<=10;k++)models[k]=creature(k);models.carrot=carrotModel()}}catch(e){console.error(e);software=true;failed=false}
+init();modal('どろぼうを つかまえろ！','立体の森と町を探検しよう！ 木や家の「？」に近づくと、どろぼうがにげるよ。ちがう動物はつかまえないでね。','あそぶ！');requestAnimationFrame(frame);
+</script></body></html>
