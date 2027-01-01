@@ -592,6 +592,11 @@
       html { scroll-behavior: auto; }
       .play-button { transition: none; }
     }
+  .new-art { display:grid;place-items:center }
+    .new-art::before { display:none }
+    .new-art svg { width:100%;position:absolute;height:100% }
+    .dragon-art { background:center / cover url('./games/dragon-sky-adventure/town.webp') }
+    .voice-art { background:linear-gradient(135deg,#ffdf9a,#ff9887) }
   </style>
 </head>
 <body>
@@ -620,10 +625,46 @@
     <section id="works" class="works" aria-labelledby="works-title">
       <div class="section-heading">
         <h2 id="works-title">Haruki's Works</h2>
-        <p class="section-note">Choose a game and play!</p>
+        <p class="section-note">Choose a creation and try it!</p>
       </div>
 
       <div class="game-list">
+        <article class="game-card">
+          <div class="game-art new-art voice-art" aria-hidden="true">
+            <svg viewBox="0 0 360 260" fill="none" stroke="#28374e" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+              <path stroke="white" d="M30 121v18m16-36v54m17-75v96m17-70v44m16-36v28m168-28v28m16-50v72m17-88v104m17-69v34m16-27v20"/>
+              <rect x="141" y="37" width="78" height="130" rx="39" fill="#71ded8"/>
+              <path d="M117 122v8a63 63 0 0 0 126 0v-8M180 193v27m-32 0h64M143 84h17m-17 18h17m40-18h17m-17 18h17"/>
+              <path fill="#fff" d="M180 118l-19 12 19 12zm20 0-19 12 19 12z" stroke-width="4"/>
+            </svg>
+          </div>
+          <div class="card-copy">
+            <span class="tag">VOICE APP</span>
+            <h3>さかさボイス（修正版）</h3>
+            <p class="game-description">Record your voice and play it backwards. Choose your microphone and check the sound level before recording.</p>
+            <a class="play-button" href="./games/sakasa-voice/"><span aria-hidden="true">▶</span> Try it</a>
+          </div>
+        </article>
+        <article class="game-card">
+          <div class="game-art new-art dragon-art" aria-hidden="true">
+            <svg viewBox="0 0 360 260" stroke="#243955" stroke-width="6" stroke-linejoin="round">
+              <g transform="rotate(-10 180 130)">
+                <path fill="#ffe479" d="M196 91l-26-50 52 37 39-33-4 58"/>
+                <path fill="#6be1ad" d="M58 127Q91 186 166 124C139 35 283 44 279 113Q331 159 239 168C173 185 111 241 58 127Z"/>
+                <path fill="#96eaff" d="M168 142Q147 64 67 66L91 99 77 108Q123 107 137 153Z"/>
+                <circle cx="240" cy="105" r="10" fill="#243955"/><circle cx="243" cy="101" r="4" stroke="none" fill="white"/>
+                <path fill="none" d="M237 133q16 18 35 0"/><ellipse cx="217" cy="127" rx="12" ry="7" stroke="none" fill="#ff9d88"/>
+              </g>
+            </svg>
+          </div>
+          <div class="card-copy">
+            <span class="tag">FLYING GAME</span>
+            <h3>りゅうの空の冒険</h3>
+            <p class="game-description">Fly from town to forest and into the sky. Collect dragon orbs to grow your flock and unlock the golden dragon!</p>
+            <a class="play-button" href="./games/dragon-sky-adventure/"><span aria-hidden="true">▶</span> Play</a>
+          </div>
+        </article>
+
         <article class="game-card">
         <div class="game-art" aria-hidden="true">
           <span class="cloud"></span>
